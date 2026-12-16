@@ -15,16 +15,28 @@
   </a>
 </p>
 
-> **No `scapy`. No `flask`. No `npm`. No `tshark`.**  
-> *Most network tools glue 40 libraries together and call it magic. This repo strips the stack down to **raw Python stdlib + OS sockets + `ctypes` → Npcap** — fusing LAN baseline defense with step-by-step **Zenmap** & **Wireshark** internals inside one crisp split-instrument UI.*
-
 <p align="center">
-  <sub>Core Stable Track: <a href="https://github.com/Dhairya012-P/Universal_Network_Scanner">Universal_Network_Scanner</a> · Architecture Note: <a href="docs/Universal_Network_Scanner_Technical_Note.pdf">Technical Note (PDF)</a></sub>
+  <a href="#the-vibe--why-this-exists">Overview</a> ·
+  <a href="#visual-showcase">Showcase</a> ·
+  <a href="#under-the-hood-architecture">Architecture</a> ·
+  <a href="#quick-start">Quick Start</a> ·
+  <a href="#baby-step-build-tracker">Roadmap</a> ·
+  <a href="#cli--api-reference">CLI &amp; API</a> ·
+  <a href="docs/Universal_Network_Scanner_Technical_Note.pdf">Technical Note (PDF)</a>
 </p>
 
 ---
 
-<h2 align="center">
+> **No `scapy`. No `flask`. No `npm`. No `tshark`.**  
+> *Most network tools glue 40 libraries together and call it magic. This repo strips the stack down to **raw Python stdlib + OS sockets + `ctypes` → Npcap** — fusing LAN baseline defense with step-by-step **Zenmap** & **Wireshark** internals inside one crisp split-instrument UI.*
+
+<p align="center">
+  <sub>Core Stable Track: <a href="https://github.com/Dhairya012-P/Universal_Network_Scanner">Universal_Network_Scanner</a> · Security Policy: <a href="SECURITY.md">SECURITY.md</a> · Contributing: <a href="CONTRIBUTING.md">CONTRIBUTING.md</a></sub>
+</p>
+
+---
+
+<h2 align="center" id="the-vibe--why-this-exists">
   <em><strong>The Vibe &amp; Why This Exists</strong></em>
 </h2>
 
@@ -37,7 +49,7 @@ Normally, checking a sketchy Wi-Fi network means alt-tabbing between **three sep
 
 ---
 
-<h2 align="center">
+<h2 align="center" id="visual-showcase">
   <em><strong>Visual Showcase</strong></em>
 </h2>
 
@@ -73,9 +85,16 @@ Normally, checking a sketchy Wi-Fi network means alt-tabbing between **three sep
   <img src="assets/desktop-gui.png" alt="Wi-Fi Workbench Desktop GUI" width="96%" />
 </p>
 
+### 5. Terminal CLI (`python wifi_scanner.py --ports <IP>`)
+*Scriptable terminal mode with clean tables, `--ports`, `--baseline`, `--json`, and `--csv` exports.*
+
+<p align="center">
+  <img src="assets/cli-terminal.png" alt="CLI Output" width="90%" />
+</p>
+
 ---
 
-<h2 align="center">
+<h2 align="center" id="under-the-hood-architecture">
   <em><strong>Under the Hood (Architecture)</strong></em>
 </h2>
 
@@ -108,7 +127,7 @@ Normally, checking a sketchy Wi-Fi network means alt-tabbing between **three sep
 
 ---
 
-<h2 align="center">
+<h2 align="center" id="quick-start">
   <em><strong>Quick Start</strong></em>
 </h2>
 
@@ -131,7 +150,7 @@ python wifi_scanner.py --ports 192.168.1.1 # Zenmap Step 1: 8-port TCP Connect c
 
 ---
 
-<h2 align="center">
+<h2 align="center" id="baby-step-build-tracker">
   <em><strong>Baby-Step Build Tracker</strong></em>
 </h2>
 
@@ -142,6 +161,36 @@ python wifi_scanner.py --ports 192.168.1.1 # Zenmap Step 1: 8-port TCP Connect c
 | **Wireshark** | **Step 1** | Pure-Python `ctypes` → Npcap/libpcap adapter picker + live frame & byte counter (`WIRE TAP`) | **Shipped** |
 | **Zenmap** | **Step 2 & 3** | Safe service banner grabs (`SSH`, `HTTP`) + exposure risk rating (`CLEAN` / `REVIEW` / `FLAGGED`) | Planned |
 | **Wireshark** | **Step 2–4** | L2–L4 header decoding (`Src/Dst IP`, `TCP/UDP/DNS/ARP`), stream preview, `.pcap` read/write | Planned |
+
+---
+
+<h2 align="center" id="cli--api-reference">
+  <em><strong>CLI &amp; API Reference</strong></em>
+</h2>
+
+<details>
+<summary><strong>Click to expand all CLI flags &amp; local Web API endpoints</strong></summary>
+
+### CLI Flags
+| Flag | Description | Example |
+|---|---|---|
+| `--web` | Launch the local Web Dashboard | `python wifi_scanner.py --web` |
+| `--gui` | Launch the Tkinter Desktop GUI | `python wifi_scanner.py --gui` |
+| `--ports IP` | Run Zenmap Step 1 (8-port TCP Connect check) on `IP` | `python wifi_scanner.py --ports 192.168.1.1` |
+| `--save-baseline [FILE]` | Snapshot trusted devices to JSON | `python wifi_scanner.py --save-baseline` |
+| `--baseline [FILE]` | Diff scan against saved baseline | `python wifi_scanner.py --baseline baseline.json` |
+| `--json` / `--csv` | Machine-readable output (`-o FILE` to save) | `python wifi_scanner.py --ports 192.168.1.1 --json` |
+| `-w N` / `-t SEC` | Parallel worker count (`64`) / timeout (`0.5s`) | `python wifi_scanner.py -w 64 -t 0.5` |
+| `--ping-only` / `--force` | Skip TCP fallback / override `4096` host limit | `python wifi_scanner.py --ping-only` |
+
+### Web Dashboard Endpoints (`web_ui.py`)
+- `GET /api/defaults` · `GET /api/health`
+- `POST /api/scan` (async job) · `POST /api/scan?sync=1` · `GET /api/scan/<job_id>`
+- `GET /api/baseline` · `POST /api/baseline` · `DELETE /api/baseline`
+- `POST /api/ports` *(Zenmap Step 1)*
+- `GET /api/wire/interfaces` · `GET /api/wire/status` · `POST /api/wire/start` · `POST /api/wire/stop` *(Wireshark Step 1)*
+
+</details>
 
 ---
 
@@ -157,12 +206,23 @@ python wifi_scanner.py --ports 192.168.1.1 # Zenmap Step 1: 8-port TCP Connect c
 ---
 
 <h2 align="center">
-  <em><strong>Project Layout &amp; Tests</strong></em>
+  <em><strong>Stack &amp; Project Layout</strong></em>
 </h2>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/PYTHON%20STDLIB-000000?style=for-the-badge&logo=python&logoColor=white" alt="Python Stdlib" />
+  <img src="https://img.shields.io/badge/HTML5-000000?style=for-the-badge&logo=html5&logoColor=white" alt="HTML5" />
+  <img src="https://img.shields.io/badge/CSS3-000000?style=for-the-badge&logo=css3&logoColor=white" alt="CSS3" />
+  <img src="https://img.shields.io/badge/JAVASCRIPT-000000?style=for-the-badge&logo=javascript&logoColor=white" alt="JavaScript" />
+  <img src="https://img.shields.io/badge/NPCAP%20%2F%20LIBPCAP-000000?style=for-the-badge&logo=wireshark&logoColor=white" alt="Npcap" />
+  <img src="https://img.shields.io/badge/GITHUB%20ACTIONS-000000?style=for-the-badge&logo=githubactions&logoColor=white" alt="GitHub Actions" />
+</p>
 
 ```text
 Wifi-Workbench/
-├── .github/workflows/ci.yml               # Cross-platform CI (Ubuntu / Windows / macOS)
+├── .github/
+│   ├── ISSUE_TEMPLATE/                    # Bug & baby-step feature templates
+│   └── workflows/ci.yml                   # Cross-platform CI (Ubuntu / Windows / macOS)
 ├── wifi_scanner.py                        # Core LAN engine + Zenmap Step 1 (--ports)
 ├── wire_tap.py                            # Wireshark Step 1 (pure-stdlib ctypes -> Npcap/libpcap)
 ├── web_ui.py                              # Built-in HTTP server + /api/ports & /api/wire/*
@@ -172,10 +232,12 @@ Wifi-Workbench/
 │   ├── TECHNICAL_NOTE.md                  # Full CISO/industry architecture & limitations note
 │   ├── Universal_Network_Scanner_Technical_Note.pdf
 │   └── wire-tap-step1.png                 # Wireshark Step 1 live capture preview
-├── assets/                                # Banner & blurred UI previews
+├── assets/                                # Custom banner & blurred UI previews
 ├── tests/                                 # 32 automated unit tests (unittest)
 ├── WORKBENCH_DIARY.txt                    # Baby-step engineering log
 ├── CHANGELOG.md                           # Version & step history
+├── CONTRIBUTING.md                        # Ground rules for incremental baby steps
+├── SECURITY.md                            # Authorized-use & disclosure policy
 └── LICENSE                                # MIT License
 ```
 

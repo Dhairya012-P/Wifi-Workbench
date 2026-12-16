@@ -3,17 +3,22 @@ requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "universal-network-scanner"
-version = "0.3.0"
-description = "Cross-platform Wi-Fi/LAN scanner using only the Python standard library."
+name = "wifi-workbench"
+version = "0.1.0"
+description = "Zero-dependency LAN discovery & incremental Zenmap/Wireshark workbench in pure Python."
 readme = "README.md"
 requires-python = ">=3.8"
 license = { text = "MIT" }
-authors = [{ name = "Dhairya Poojara" }]
+authors = [{ name = "Dhairya Poojara (KAI)" }]
 dependencies = []
 
+[project.urls]
+Homepage = "https://github.com/Dhairya012-P/Wifi-Workbench"
+Repository = "https://github.com/Dhairya012-P/Wifi-Workbench"
+Issues = "https://github.com/Dhairya012-P/Wifi-Workbench/issues"
+
 [project.scripts]
+wifi-workbench = "wifi_scanner:main"
 wifi-scanner = "wifi_scanner:main"
-universal-network-scanner = "wifi_scanner:main"
-wifi-scanner-web = "web_ui:main"
-wifi-scanner-gui = "desktop_ui:main"
+wifi-workbench-web = "web_ui:main"
+wifi-workbench-gui = "desktop_ui:main"
