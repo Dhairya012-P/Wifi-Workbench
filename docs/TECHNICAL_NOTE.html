@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Technical Note — Universal Network Scanner &amp; Wi-Fi Workbench</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 16mm 16mm 16mm 16mm;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #1B221C;
+      background: #ffffff;
+      margin: 0;
+      padding: 28px 36px;
+      line-height: 1.5;
+      font-size: 10.5pt;
+    }
+    .header-bar {
+      border-top: 5px solid #4E6851;
+      border-bottom: 1px solid #C8BFA8;
+      padding: 14px 0 12px;
+      margin-bottom: 18px;
+    }
+    .kicker {
+      font-family: Consolas, "Cascadia Code", monospace;
+      font-size: 8.5pt;
+      letter-spacing: 0.1em;
+      color: #4E6851;
+      text-transform: uppercase;
+      margin: 0 0 4px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 17pt;
+      color: #1B221C;
+      letter-spacing: -0.02em;
+    }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px 18px;
+      font-size: 9.2pt;
+      color: #4D574E;
+    }
+    .meta-grid strong { color: #1B221C; }
+    h2 {
+      font-size: 12.2pt;
+      color: #374B3A;
+      border-bottom: 1.5px solid #4E6851;
+      padding-bottom: 3px;
+      margin: 20px 0 8px;
+      page-break-after: avoid;
+    }
+    h3 {
+      font-size: 10.5pt;
+      color: #1B221C;
+      margin: 12px 0 5px;
+      page-break-after: avoid;
+    }
+    p { margin: 0 0 8px; }
+    ul, ol { margin: 4px 0 10px 18px; padding: 0; }
+    li { margin-bottom: 4px; }
+    code {
+      font-family: Consolas, "Cascadia Code", monospace;
+      font-size: 9pt;
+      background: #F4EFE6;
+      padding: 1px 4px;
+      border-radius: 3px;
+      color: #1B221C;
+    }
+    pre.arch {
+      background: #1B221C;
+      color: #F4EFE6;
+      font-family: Consolas, "Cascadia Code", monospace;
+      font-size: 8.2pt;
+      line-height: 1.38;
+      padding: 12px 14px;
+      border-radius: 4px;
+      border-left: 4px solid #B83A2D;
+      overflow-x: auto;
+      page-break-inside: avoid;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 12px;
+      font-size: 9.3pt;
+      page-break-inside: avoid;
+    }
+    th, td {
+      border: 1px solid #D5CCB8;
+      padding: 6px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #F4EFE6;
+      color: #374B3A;
+      font-weight: 700;
+    }
+    .callout {
+      background: #F8F4EC;
+      border-left: 4px solid #4E6851;
+      padding: 10px 12px;
+      margin: 10px 0;
+      font-size: 9.6pt;
+      page-break-inside: avoid;
+    }
+    .callout.warn {
+      border-left-color: #B83A2D;
+    }
+    .fig-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 10px 0 14px;
+    }
+    figure {
+      margin: 0;
+      border: 1px solid #D5CCB8;
+      border-radius: 4px;
+      padding: 6px;
+      background: #FAF7F1;
+      page-break-inside: avoid;
+    }
+    figure img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 2px;
+    }
+    figcaption {
+      font-size: 8.4pt;
+      color: #4D574E;
+      margin-top: 5px;
+      line-height: 1.35;
+    }
+    .page-break { page-break-before: always; }
+  </style>
+</head>
+<body>
+  <div class="header-bar">
+    <p class="kicker">Technical Architecture &amp; Engineering Note</p>
+    <h1>Universal Network Scanner &amp; Wi-Fi Workbench</h1>
+    <div class="meta-grid">
+      <div><strong>Prepared by:</strong> Dhairya Poojara (B.Tech CSE — Cyber Security, Karnavati University)</div>
+      <div><strong>Prepared for:</strong> Wg Cdr (Dr) AK Agrawal (Retd), CISO — DigiTruce Pvt Ltd</div>
+      <div><strong>Repository:</strong> <code>github.com/Dhairya012-P/Universal_Network_Scanner</code></div>
+      <div><strong>Date:</strong> December 17, 2026 &nbsp;|&nbsp; <strong>Status:</strong> v0.3-draft3 + Workbench Step 1</div>
+    </div>
+  </div>
+
+  <h2>1. Executive Summary &amp; Problem Statement</h2>
+  <p>
+    In small-to-medium offices, branch networks, and security labs without enterprise NAC or SIEM coverage, verifying local network hygiene typically forces an engineer to juggle three disconnected workflows:
+    (1) <strong>LAN discovery &amp; ARP inventory</strong> to spot unauthorized devices,
+    (2) <strong>active port probing</strong> (Zenmap/Nmap) to verify exposed services, and
+    (3) <strong>passive packet inspection</strong> (Wireshark) to verify live traffic on the wire.
+  </p>
+  <p>
+    This project explores a <strong>host-centric, zero-dependency Python workbench</strong> that integrates the essential 20% of those workflows into a single consistent interface—built incrementally from first principles rather than wrapping heavy third-party frameworks.
+  </p>
+
+  <div class="callout">
+    <strong>Two-Track Engineering Separation:</strong>
+    <strong>Track 1 (<code>Universal_Network_Scanner</code>, v0.3-draft3)</strong> remains strictly pure Python 3.8+ standard library (zero <code>pip</code>/<code>npm</code> packages) and stable.
+    <strong>Track 2 (<code>wifi workbench</code>)</strong> is a separate clone where Zenmap and Wireshark internals are integrated one small, verifiable step at a time.
+  </div>
+
+  <h2>2. System Architecture &amp; Execution Pipeline</h2>
+  <pre class="arch">+-------------------------------------------------------------------------+
+|                    UNIFIED INTERFACES (Same Backend)                    |
+|   CLI (argparse)   |   Web UI (ThreadingHTTPServer)   |   Tkinter GUI   |
++-------------------------------------------------------------------------+
+           |                            |                         |
+           v                            v                         v
++-------------------------------------------------------------------------+
+|  TRACK 1: DISCOVERY &amp; LAYER-2 ENGINE (wifi_scanner.py — Pure Stdlib)    |
+|  1. OS Subnet Mask (ipconfig / ip addr / ifconfig) + Gateway + Local IP |
+|  2. Concurrent Probe (ICMP Ping + TCP 80/443/445/22 Fallback)           |
+|  3. OS ARP Table (/proc/net/arp or arp -a) + Reverse DNS                |
+|  4. Layer-2 Checks: Duplicate-MAC ARP Check, 0x02 Randomized MAC, OUI   |
+|  5. Trusted Baseline Diff (baseline.json -&gt; TRUSTED/NEW/MAC_CHANGED/MISS)|
++-------------------------------------------------------------------------+
+           |                                             |
+           v                                             v
++----------------------------------+   +----------------------------------+
+| ZENMAP STEP 1 (Built &amp; Tested)   |   | WIRESHARK STEP 1 (Built &amp; Tested)|
+| Single-Host TCP Connect (--ports)|   | Pure-Stdlib ctypes -&gt; Npcap /    |
+| socket.connect_ex on 8 ports:    |   | libpcap (wpcap.dll / libpcap.so) |
+| 21, 22, 23, 80, 443, 445, 3389,  |   | - pcap_findalldevs()             |
+| 8080 -&gt; OPEN / CLOSED / FILTERED |   | - pcap_open_live()               |
+| + RTT Latency (ms)               |   | - pcap_next_ex() frame/byte count|
++----------------------------------+   +----------------------------------+</pre>
+
+  <h2>3. Implemented Capabilities (Verified Today)</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:22%;">Component</th>
+        <th style="width:48%;">Technical Implementation</th>
+        <th style="width:30%;">Verification &amp; Output</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>LAN Discovery &amp; Quiet Hosts</strong></td>
+        <td>Reads OS subnet mask (<code>ipconfig</code>/<code>ip addr</code>/<code>ifconfig</code>), runs 64-worker ICMP + TCP fallback probes (<code>80, 443, 445, 22</code>), parses OS ARP cache, and resolves local interface MAC (<code>get_local_mac()</code>).</td>
+        <td>Classifies hosts as <code>active</code> vs <code>arp-cached</code>; includes scanning machine (<code>YOU</code>) and router (<code>GW</code>).</td>
+      </tr>
+      <tr>
+        <td><strong>Layer-2 MAC Intelligence</strong></td>
+        <td><code>analyze_arp_integrity()</code> flags duplicate MACs across distinct IPs; <code>is_randomized_mac()</code> checks IEEE bit <code>0x02</code>; built-in offline OUI table identifies major vendors.</td>
+        <td>Surfaces <code>ARP: CLEAN</code> vs <code>ARP: SPOOF WARNING</code> and <code>RANDOMIZED</code> badges.</td>
+      </tr>
+      <tr>
+        <td><strong>Trusted Baseline Diff</strong></td>
+        <td>Persists known-good LAN state to <code>baseline.json</code> (<code>--save-baseline</code> / <strong>TRUST CURRENT LAN</strong>) and diffs subsequent sweeps.</td>
+        <td>Tags every host <code>TRUSTED</code>, <code>NEW</code>, <code>MAC_CHANGED</code> (with <code>expected_mac</code>), or <code>MISSING</code>.</td>
+      </tr>
+      <tr>
+        <td><strong>Zenmap Step 1 (<code>Check Ports</code>)</strong></td>
+        <td>Single-host <code>socket.connect_ex()</code> across 8 ports (<code>21, 22, 23, 80, 443, 445, 3389, 8080</code>) via CLI <code>--ports</code>, <code>POST /api/ports</code>, and Host Inspector UI.</td>
+        <td><code>0</code> = <code>OPEN</code>, <code>ECONNREFUSED</code> = <code>CLOSED</code>, timeout = <code>FILTERED</code> + RTT latency (<code>ms</code>).</td>
+      </tr>
+      <tr>
+        <td><strong>Wireshark Step 1 (<code>WIRE TAP</code>)</strong></td>
+        <td>Pure-Python <code>ctypes</code> bridge to Npcap (<code>wpcap.dll</code>) / <code>libpcap</code> calling <code>pcap_findalldevs</code>, <code>pcap_open_live</code>, <code>pcap_next_ex</code>, and <code>pcap_close</code> in a background thread.</td>
+        <td>32/32 unit tests passing in <code>wifi workbench</code>; live test captured <strong>54 frames / 6,602 B</strong> on Wi-Fi 6 NIC.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="page-break"></div>
+
+  <h2>4. Visual Showcase &amp; Observed Local LAN Study</h2>
+  <p>
+    All LAN inventory screenshots below blur real IP addresses, MAC addresses, and hostnames per OPSEC hygiene. On a live <code>192.168.1.0/24</code> test, the scanner discovered 3 hosts in <code>6.59s</code> (<code>ARP: CLEAN</code>), flagged <code>21/FTP</code>, <code>23/Telnet</code>, <code>80/HTTP</code>, <code>443/HTTPS</code>, and <code>445/SMB</code> open on the local router via <code>--ports</code>, and captured <strong>54 live frames (6,602 B)</strong> via <code>WIRE TAP</code> on <code>Realtek 8852BE Wireless LAN WiFi 6 PCI-E NIC</code>.
+  </p>
+
+  <div class="fig-grid">
+    <figure>
+      <img src="../assets/web-dashboard.png" alt="Web Dashboard with Baseline Alerts" />
+      <figcaption><strong>Fig 1. Web Dashboard (v0.3-draft3):</strong> Topology radar, Trusted Baseline status badges (<code>TRUSTED</code>, <code>NEW</code>, <code>MAC_CHANGED</code>, <code>MISSING</code>), and <code>ARP: CLEAN</code> strip.</figcaption>
+    </figure>
+    <figure>
+      <img src="../assets/web-inspector.png" alt="Host Inspector and Spoof Detail" />
+      <figcaption><strong>Fig 2. Host Inspector:</strong> Click-to-reveal host telemetry, <code>BASELINE</code> / <code>EXPECTED MAC</code> mismatch details, and raw JSON view.</figcaption>
+    </figure>
+    <figure>
+      <img src="../assets/desktop-gui.png" alt="Tkinter Desktop GUI" />
+      <figcaption><strong>Fig 3. Native Desktop GUI:</strong> Matching pure-stdlib Tkinter instrument with radar constellation and one-click JSON/CSV export.</figcaption>
+    </figure>
+    <figure>
+      <img src="wire-tap-step1.png" alt="Wireshark Step 1 Live Packet Counter" />
+      <figcaption><strong>Fig 4. Workbench Wireshark Step 1:</strong> Live Npcap interface capture on Wi-Fi 6 NIC recording 54 frames (6,602 B, last frame 86 B).</figcaption>
+    </figure>
+  </div>
+
+  <h2>5. Known Limitations, Edge Cases &amp; Safety Guardrails</h2>
+  <div class="callout warn">
+    <strong>Engineering Honesty (Where Current Scope Stops):</strong>
+    <ul>
+      <li><strong>Switched Wi-Fi Blind Spot:</strong> Unprivileged capture sees broadcast/multicast (<code>ARP</code>, <code>mDNS</code>) and traffic involving the scanning laptop—not unicast peer-to-peer traffic between two other hosts without SPAN/mirroring or monitor mode.</li>
+      <li><strong>AP / Client Isolation:</strong> Public and campus Wi-Fi routers often isolate clients at Layer 2, blocking peer ICMP/TCP probes.</li>
+      <li><strong>Randomized MAC Churn:</strong> iOS/Android MAC randomization (<code>0x02</code> bit) can cause false <code>NEW</code>/<code>MISSING</code> baseline alerts across reconnects.</li>
+      <li><strong>TCP Connect Footprint:</strong> <code>socket.connect_ex()</code> (<code>-sT</code>) avoids admin rights but completes full 3-way handshakes (visible in target logs), unlike SYN stealth scans (<code>-sS</code>).</li>
+      <li><strong>Guardrails:</strong> Enforces a <code>4096</code>-host subnet limit without <code>--force</code>, executes zero brute-force or exploit payloads, and requires explicit authorized scope.</li>
+    </ul>
+  </div>
+
+  <h2>6. Staged Roadmap &amp; Questions for Industry Perspective</h2>
+  <p><strong>Planned Baby Steps:</strong> (1) Zenmap Step 2–3: safe banner grabs &amp; exposure ratings (<code>CLEAN</code>/<code>REVIEW</code>/<code>FLAGGED</code>); (2) Wireshark Step 2–4: minimal L2–L4 header decoding (<code>Src/Dst IP</code>, <code>TCP/UDP/DNS/ARP</code>), stream preview, and <code>.pcap</code> read/write for full Wireshark interoperability; (3) Automated HTML/Markdown audit export.</p>
+  <ol>
+    <li><strong>Operational Fit:</strong> In SME or branch networks without full NAC/SIEM coverage, where do lightweight zero-dependency baseline-drift and port-exposure checks deliver the highest practical value?</li>
+    <li><strong>Alert Prioritization:</strong> Between rogue MAC/baseline drift, cleartext management ports (Telnet/FTP/HTTP), and passive wire anomalies (ARP/DNS), which signals should surface first to avoid alert fatigue?</li>
+    <li><strong>Governance &amp; Guardrails:</strong> What logging, false-positive suppression, or authorization controls would you recommend building in early for safe internal IT hygiene usage?</li>
+  </ol>
+</body>
+</html>

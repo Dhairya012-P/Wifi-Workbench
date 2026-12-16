@@ -1,0 +1,1802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Universal Network Scanner</title>
+  <style>
+    :root {
+      --sage: #4E6851;
+      --sage-deep: #374B3A;
+      --sage-line: #648067;
+      --sage-muted: #B7C4B3;
+
+      --sand: #DCC9A9;
+      --sand-sheet: #E6D7BC;
+      --sand-line: #B09D7C;
+      --ink: #1B221C;
+      --ink-muted: #4D574E;
+
+      --crimson: #B83A2D;
+      --crimson-hover: #9B2D22;
+      --on-crimson: #F7EFE1;
+
+      --mono: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: var(--sans);
+      background: var(--sand);
+      color: var(--ink);
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: minmax(320px, 36%) 1fr;
+      min-height: 100vh;
+    }
+
+    @media (max-width: 920px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* ================= LEFT INSTRUMENT SPINE (#4E6851) ================= */
+    .spine {
+      background: var(--sage);
+      color: var(--sand);
+      padding: 24px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+      border-right: 2px solid var(--sage-deep);
+    }
+
+    .spine-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--sage-line);
+    }
+
+    .kicker {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      color: var(--sage-muted);
+      margin: 0 0 4px;
+    }
+
+    .spine-header h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--sand);
+    }
+
+    .state-tag {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 4px 10px;
+      border-radius: 3px;
+      background: var(--sage-deep);
+      color: var(--sand);
+      border: 1px solid var(--sage-line);
+      white-space: nowrap;
+    }
+
+    .state-tag.sweeping {
+      background: var(--crimson);
+      border-color: var(--crimson);
+      color: var(--on-crimson);
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.68; }
+    }
+
+    /* Embedded Constellation / Radar Scope */
+    .scope-panel {
+      background: var(--sage-deep);
+      border: 1px solid var(--sage-line);
+      border-radius: 6px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .scope-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--sage-muted);
+    }
+
+    .scope-svg {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 290px;
+      display: block;
+    }
+
+    .node-group { cursor: pointer; }
+    .node-group circle { transition: r 0.12s ease, stroke-width 0.12s ease; }
+
+    /* Command Deck inside Spine */
+    .command-deck {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--sage-line);
+    }
+
+    .cidr-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+    }
+
+    .cidr-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .cidr-wrap input {
+      width: 100%;
+      background: var(--sage-deep);
+      border: 1px solid var(--sage-line);
+      color: var(--sand);
+      font-family: var(--mono);
+      font-size: 0.92rem;
+      padding: 10px 34px 10px 12px;
+      border-radius: 4px;
+      outline: none;
+    }
+
+    .cidr-wrap input:focus {
+      border-color: var(--sand);
+    }
+
+    .reset-btn {
+      position: absolute;
+      right: 6px;
+      background: transparent;
+      border: none;
+      color: var(--sage-muted);
+      font-size: 1rem;
+      cursor: pointer;
+      padding: 4px 6px;
+    }
+    .reset-btn:hover { color: var(--sand); }
+
+    .scan-btn {
+      background: var(--crimson);
+      color: var(--on-crimson);
+      border: none;
+      border-radius: 4px;
+      padding: 0 20px;
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .scan-btn:hover:not(:disabled) { background: var(--crimson-hover); }
+    .scan-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .baseline-deck-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+    }
+
+    .trust-btn {
+      background: var(--sage-deep);
+      color: var(--sand);
+      border: 1px solid var(--sage-line);
+      border-radius: 4px;
+      padding: 8px 12px;
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .trust-btn:hover:not(:disabled) { border-color: var(--sand); background: #2d3e30; }
+    .trust-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .clear-base-btn {
+      background: transparent;
+      color: var(--sage-muted);
+      border: 1px solid var(--sage-line);
+      border-radius: 4px;
+      padding: 0 10px;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      cursor: pointer;
+      display: none;
+    }
+    .clear-base-btn.visible { display: inline-block; }
+    .clear-base-btn:hover { color: var(--sand); border-color: var(--sand); }
+
+    .params-toggle {
+      background: transparent;
+      border: 1px solid var(--sage-line);
+      color: var(--sand);
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      padding: 7px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .params-toggle:hover { background: var(--sage-deep); }
+
+    .params-tray {
+      display: none;
+      background: var(--sage-deep);
+      border: 1px solid var(--sage-line);
+      border-radius: 4px;
+      padding: 12px;
+      gap: 10px;
+      flex-direction: column;
+    }
+    .params-tray.open { display: flex; }
+
+    .param-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .param-field label {
+      display: block;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--sage-muted);
+      margin-bottom: 4px;
+    }
+
+    .param-field input {
+      width: 100%;
+      background: var(--sage);
+      border: 1px solid var(--sage-line);
+      color: var(--sand);
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      padding: 6px 8px;
+      border-radius: 3px;
+      outline: none;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: var(--sand);
+      cursor: pointer;
+    }
+
+    .export-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px solid var(--sage-line);
+    }
+
+    .export-btn {
+      background: var(--sage);
+      color: var(--sand);
+      border: 1px solid var(--sage-line);
+      border-radius: 3px;
+      padding: 6px 8px;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      cursor: pointer;
+    }
+    .export-btn:hover:not(:disabled) { border-color: var(--sand); }
+    .export-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* ================= RIGHT EDITORIAL CANVAS (#DCC9A9) ================= */
+    .canvas {
+      background: var(--sand);
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    .telemetry-strip {
+      padding: 18px 28px 14px;
+      border-bottom: 1px solid var(--sand-line);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      position: relative;
+    }
+
+    .metrics-inline {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 16px;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+    }
+
+    .metric-item strong {
+      font-size: 1.05rem;
+      margin-right: 4px;
+    }
+
+    .metric-active { border-bottom: 2px solid var(--sage); padding-bottom: 2px; }
+    .metric-cached { border-bottom: 2px solid var(--crimson); padding-bottom: 2px; }
+
+    .progress-track {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 3px;
+      background: transparent;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--crimson);
+      transition: width 0.15s ease;
+    }
+
+    .filter-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-box input {
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--sand-line);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      padding: 5px 22px 5px 2px;
+      width: 210px;
+      outline: none;
+    }
+    .search-box input:focus { border-bottom-color: var(--crimson); }
+    .search-box input::placeholder { color: var(--ink-muted); }
+
+    .clear-search {
+      position: absolute;
+      right: 0;
+      background: transparent;
+      border: none;
+      color: var(--ink-muted);
+      cursor: pointer;
+      display: none;
+      font-size: 0.9rem;
+    }
+    .clear-search.visible { display: block; }
+
+    .mode-tabs {
+      display: flex;
+      gap: 10px;
+    }
+
+    .mode-tab {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      padding: 4px 2px;
+      cursor: pointer;
+    }
+    .mode-tab.active {
+      color: var(--ink);
+      border-bottom-color: var(--crimson);
+    }
+
+    .error-banner {
+      display: none;
+      margin: 14px 28px 0;
+      padding: 10px 14px;
+      background: rgba(184, 58, 45, 0.14);
+      border-left: 4px solid var(--crimson);
+      color: var(--crimson);
+      font-family: var(--mono);
+      font-size: 0.84rem;
+    }
+    .error-banner.visible { display: block; }
+
+    /* Typographic Host Ledger */
+    .ledger-wrap {
+      flex: 1;
+      padding: 8px 28px 24px;
+      overflow-y: auto;
+    }
+
+    .ledger-head,
+    .ledger-row {
+      display: grid;
+      grid-template-columns: 36px 1.15fr 1.1fr 84px 104px 0.9fr 1.1fr;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 10px;
+      border-bottom: 1px solid var(--sand-line);
+    }
+
+    .ledger-head {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+      user-select: none;
+    }
+
+    .ledger-head span[data-sort] { cursor: pointer; }
+    .ledger-head span[data-sort]:hover { color: var(--ink); }
+
+    .ledger-row {
+      cursor: pointer;
+      border-left: 4px solid transparent;
+      transition: background 0.1s ease, border-color 0.1s ease;
+    }
+
+    .ledger-row:hover {
+      background: rgba(78, 104, 81, 0.10);
+    }
+
+    .ledger-row.selected {
+      background: var(--sand-sheet);
+      border-left-color: var(--crimson);
+    }
+    .ledger-row.row-missing {
+      opacity: 0.72;
+      border-bottom-style: dashed;
+    }
+
+    .idx-cell {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      color: var(--ink-muted);
+    }
+
+    .ip-cell, .mac-cell {
+      font-family: var(--mono);
+      font-size: 0.88rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .role-tag {
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 2px;
+      letter-spacing: 0.05em;
+    }
+    .tag-gw { background: var(--crimson); color: var(--on-crimson); }
+    .tag-you { background: var(--sage); color: var(--sand); }
+    .tag-rand { background: rgba(184, 58, 45, 0.14); color: var(--crimson); border: 1px solid rgba(184, 58, 45, 0.35); }
+
+    .arp-pill {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+    }
+    .arp-clean { background: rgba(78, 104, 81, 0.16); color: var(--sage-deep); border: 1px solid rgba(78, 104, 81, 0.35); }
+    .arp-warn { background: var(--crimson); color: var(--on-crimson); }
+
+    .trust-pill {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+      display: inline-block;
+      width: fit-content;
+    }
+    .trust-trusted { background: rgba(78, 104, 81, 0.16); color: var(--sage-deep); border: 1px solid rgba(78, 104, 81, 0.35); }
+    .trust-new { background: rgba(184, 58, 45, 0.14); color: var(--crimson); border: 1px solid rgba(184, 58, 45, 0.45); }
+    .trust-changed { background: var(--crimson); color: var(--on-crimson); }
+    .trust-missing { background: rgba(77, 87, 78, 0.14); color: var(--ink-muted); border: 1px dashed var(--sand-line); }
+    .trust-none { color: var(--ink-muted); font-family: var(--mono); font-size: 0.74rem; }
+    .status-missing { color: var(--ink-muted); }
+    .dot-missing { background: var(--sand-line); }
+
+    .vendor-cell {
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .status-label {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .status-active { color: var(--sage-deep); }
+    .status-cached { color: var(--crimson); }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .dot-active { background: var(--sage); }
+    .dot-cached { background: var(--crimson); }
+
+    .host-cell {
+      font-size: 0.9rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .host-unknown { color: var(--ink-muted); font-style: italic; }
+
+    .copy-micro {
+      opacity: 0;
+      background: transparent;
+      border: 1px solid var(--sand-line);
+      color: var(--ink-muted);
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      padding: 1px 5px;
+      border-radius: 2px;
+      cursor: pointer;
+    }
+    .ledger-row:hover .copy-micro { opacity: 1; }
+    .copy-micro:hover { border-color: var(--crimson); color: var(--crimson); }
+
+    .empty-state {
+      padding: 56px 12px;
+      text-align: center;
+      color: var(--ink-muted);
+      font-family: var(--mono);
+      font-size: 0.88rem;
+    }
+
+    @media (max-width: 720px) {
+      .ledger-head { display: none; }
+      .ledger-row {
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+      .idx-cell { display: none; }
+    }
+
+    /* ================= CLICK-TO-REVEAL HOST INSPECTOR ================= */
+    .inspector-sheet {
+      display: none;
+      background: var(--sand-sheet);
+      border-top: 2px solid var(--crimson);
+      padding: 16px 28px 20px;
+    }
+    .inspector-sheet.open { display: block; }
+
+    .inspector-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .inspector-title {
+      font-family: var(--mono);
+      font-size: 0.88rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .inspector-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .insp-btn {
+      background: var(--sand);
+      border: 1px solid var(--sand-line);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      padding: 4px 10px;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+    .insp-btn:hover { border-color: var(--crimson); color: var(--crimson); }
+
+    .inspector-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 780px) {
+      .inspector-grid { grid-template-columns: 1fr; }
+    }
+
+    .kv-list {
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 6px 10px;
+      font-size: 0.84rem;
+      align-content: start;
+    }
+    .kv-key {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--ink-muted);
+    }
+    .kv-val {
+      font-family: var(--mono);
+      word-break: break-all;
+    }
+
+    .json-well {
+      background: var(--sage-deep);
+      color: var(--sand);
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      padding: 12px;
+      border-radius: 4px;
+      margin: 0;
+      overflow-x: auto;
+      line-height: 1.45;
+    }
+
+    .ports-box {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--sand-line);
+      display: none;
+    }
+    .ports-box.open { display: block; }
+    .ports-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-family: var(--mono);
+      font-size: 0.76rem;
+    }
+    .ports-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 6px 12px;
+      font-family: var(--mono);
+      font-size: 0.76rem;
+    }
+    .port-chip {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 8px;
+      border: 1px solid var(--sand-line);
+      border-radius: 3px;
+      background: var(--sand);
+    }
+    .port-chip.open { border-color: var(--sage); }
+
+    .wire-card {
+      display: none;
+      margin-top: 16px;
+      padding: 18px 20px;
+      background: var(--sand-sheet);
+      border: 1px solid var(--sand-line);
+      border-radius: 4px;
+      font-family: var(--mono);
+    }
+    .wire-card.open { display: block; }
+    .wire-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .wire-select {
+      background: var(--sand);
+      border: 1px solid var(--sand-line);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      padding: 6px 10px;
+      border-radius: 3px;
+      min-width: 280px;
+      max-width: 100%;
+    }
+    .wire-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+    }
+    .wire-stat-box {
+      background: var(--sand);
+      border: 1px solid var(--sand-line);
+      border-radius: 3px;
+      padding: 12px 14px;
+    }
+    .wire-stat-label {
+      font-size: 0.7rem;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+    .wire-stat-val {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- LEFT INSTRUMENT CONSOLE (#4E6851) -->
+    <aside class="spine">
+      <div>
+        <div class="spine-header">
+          <div>
+            <p class="kicker">NET // INSTRUMENT</p>
+            <h1>Universal Network Scanner</h1>
+          </div>
+          <span id="stateTag" class="state-tag">READY</span>
+        </div>
+
+        <div class="scope-panel" style="margin-top: 16px;">
+          <div class="scope-bar">
+            <span>TOPOLOGY SCOPE</span>
+            <span id="scopeReadout">NO TARGET</span>
+          </div>
+          <svg id="radarSvg" class="scope-svg" viewBox="0 0 300 300" aria-label="Network topology scope"></svg>
+          <div class="scope-bar">
+            <span id="scopeLegend">● ACTIVE (SOLID)  ○ CACHED (DASHED)</span>
+            <span id="scopeOverflow"></span>
+          </div>
+        </div>
+      </div>
+
+      <form id="scanForm" class="command-deck">
+        <div class="cidr-row">
+          <div class="cidr-wrap">
+            <input id="targetInput" type="text" placeholder="192.168.1.0/24" required />
+            <button id="resetCidrBtn" class="reset-btn" type="button" title="Reset to detected subnet">↻</button>
+          </div>
+          <button id="scanBtn" class="scan-btn" type="submit">SCAN</button>
+        </div>
+
+        <div class="baseline-deck-row">
+          <button id="trustLanBtn" class="trust-btn" type="button" disabled title="Save current LAN devices as baseline.json">TRUST CURRENT LAN</button>
+          <button id="clearBaselineBtn" class="clear-base-btn" type="button" title="Clear saved baseline.json">CLEAR</button>
+        </div>
+
+        <button id="paramsToggleBtn" class="params-toggle" type="button">
+          <span>⚙ Parameters &amp; Export</span>
+          <span id="paramsArrow">▾</span>
+        </button>
+
+        <div id="paramsTray" class="params-tray">
+          <div class="param-grid">
+            <div class="param-field">
+              <label for="workersInput">WORKERS</label>
+              <input id="workersInput" type="number" min="1" max="512" value="64" />
+            </div>
+            <div class="param-field">
+              <label for="timeoutInput">TIMEOUT (S)</label>
+              <input id="timeoutInput" type="number" min="0.1" max="10" step="0.1" value="0.5" />
+            </div>
+          </div>
+          <label class="check-item">
+            <input id="pingOnlyCheck" type="checkbox" />
+            ICMP ping only (skip TCP probes)
+          </label>
+          <label class="check-item">
+            <input id="forceCheck" type="checkbox" />
+            Allow large subnets (&gt; 4096 hosts)
+          </label>
+          <div class="export-row">
+            <button id="exportJsonBtn" class="export-btn" type="button" disabled>EXPORT JSON</button>
+            <button id="exportCsvBtn" class="export-btn" type="button" disabled>EXPORT CSV</button>
+          </div>
+        </div>
+      </form>
+    </aside>
+
+    <!-- RIGHT EDITORIAL CANVAS (#DCC9A9) -->
+    <main class="canvas">
+      <div class="telemetry-strip">
+        <div id="telemetryReadout" class="metrics-inline">
+          <span class="metric-item"><strong id="mTotal">0</strong>HOSTS</span>
+          <span class="metric-item metric-active"><strong id="mActive">0</strong>ACTIVE</span>
+          <span class="metric-item metric-cached"><strong id="mCached">0</strong>CACHED</span>
+          <span class="metric-item" id="mTime">—</span>
+        </div>
+
+        <div class="filter-controls">
+          <div class="search-box">
+            <input id="searchInput" type="text" placeholder="Filter IP, MAC, host (/)" />
+            <button id="clearSearchBtn" class="clear-search" type="button" title="Clear">×</button>
+          </div>
+          <div class="mode-tabs">
+            <button class="mode-tab active" data-filter="all" type="button">ALL</button>
+            <button class="mode-tab" data-filter="active" type="button">ACTIVE</button>
+            <button class="mode-tab" data-filter="arp-cached" type="button">CACHED</button>
+            <button class="mode-tab" data-filter="alerts" type="button">ALERTS</button>
+            <button class="mode-tab" data-filter="missing" type="button">MISSING</button>
+            <button id="wireTabBtn" class="mode-tab" data-filter="wire" type="button">WIRE TAP</button>
+          </div>
+        </div>
+
+        <div class="progress-track">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <div id="errorBanner" class="error-banner"></div>
+
+      <div class="ledger-wrap">
+        <div id="ledgerHead" class="ledger-head">
+          <span>#</span>
+          <span data-sort="ip">IP ADDRESS ↕</span>
+          <span data-sort="mac">MAC ADDRESS ↕</span>
+          <span data-sort="status">STATUS ↕</span>
+          <span data-sort="baseline_status">BASELINE ↕</span>
+          <span data-sort="vendor">VENDOR ↕</span>
+          <span data-sort="hostname">HOSTNAME ↕</span>
+        </div>
+        <div id="ledgerBody">
+          <div class="empty-state">Awaiting subnet sweep — press SCAN on the console.</div>
+        </div>
+
+        <div id="wireCard" class="wire-card">
+          <div class="wire-controls">
+            <select id="wireIfaceSelect" class="wire-select" title="Network Interface"></select>
+            <button id="wireStartBtn" class="insp-btn" type="button">Start Capture</button>
+            <button id="wireStopBtn" class="insp-btn" type="button" disabled>Stop</button>
+          </div>
+          <div class="wire-stats">
+            <div class="wire-stat-box">
+              <div class="wire-stat-label">STATUS</div>
+              <div id="wireStatusVal" class="wire-stat-val">STOPPED</div>
+            </div>
+            <div class="wire-stat-box">
+              <div class="wire-stat-label">PACKETS CAPTURED</div>
+              <div id="wireCountVal" class="wire-stat-val">0</div>
+            </div>
+            <div class="wire-stat-box">
+              <div class="wire-stat-label">TOTAL BYTES</div>
+              <div id="wireBytesVal" class="wire-stat-val">0 B</div>
+            </div>
+            <div class="wire-stat-box">
+              <div class="wire-stat-label">LAST FRAME</div>
+              <div id="wireLastVal" class="wire-stat-val">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <section id="inspectorSheet" class="inspector-sheet" aria-live="polite">
+        <div class="inspector-top">
+          <div class="inspector-title">
+            <span id="inspTitle">Host Inspector</span>
+          </div>
+          <div class="inspector-actions">
+            <button id="inspPortsBtn" class="insp-btn" type="button">Check Ports</button>
+            <button id="inspCopyIp" class="insp-btn" type="button">Copy IP</button>
+            <button id="inspCopyMac" class="insp-btn" type="button">Copy MAC</button>
+            <button id="inspCopyJson" class="insp-btn" type="button">Copy JSON</button>
+            <button id="inspClose" class="insp-btn" type="button">×</button>
+          </div>
+        </div>
+        <div class="inspector-grid">
+          <div id="inspKv" class="kv-list"></div>
+          <pre id="inspJson" class="json-well"></pre>
+        </div>
+        <div id="inspPortsBox" class="ports-box"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const state = {
+      defaultNetwork: "192.168.1.0/24",
+      localIp: null,
+      gatewayIp: null,
+      currentTarget: "192.168.1.0/24",
+      devices: [],
+      arpIntegrity: null,
+      baselineReport: null,
+      baselineExists: false,
+      baselineCount: 0,
+      lastElapsed: null,
+      filterStatus: "all",
+      searchQuery: "",
+      sortKey: "ip",
+      sortAsc: true,
+      selectedIp: null,
+      hoveredIp: null,
+      scanning: false,
+      portReports: {},
+      wirePollTimer: null,
+    };
+
+    const el = {
+      stateTag: document.getElementById("stateTag"),
+      scopeReadout: document.getElementById("scopeReadout"),
+      scopeOverflow: document.getElementById("scopeOverflow"),
+      radarSvg: document.getElementById("radarSvg"),
+      scanForm: document.getElementById("scanForm"),
+      targetInput: document.getElementById("targetInput"),
+      resetCidrBtn: document.getElementById("resetCidrBtn"),
+      scanBtn: document.getElementById("scanBtn"),
+      trustLanBtn: document.getElementById("trustLanBtn"),
+      clearBaselineBtn: document.getElementById("clearBaselineBtn"),
+      paramsToggleBtn: document.getElementById("paramsToggleBtn"),
+      paramsArrow: document.getElementById("paramsArrow"),
+      paramsTray: document.getElementById("paramsTray"),
+      workersInput: document.getElementById("workersInput"),
+      timeoutInput: document.getElementById("timeoutInput"),
+      pingOnlyCheck: document.getElementById("pingOnlyCheck"),
+      forceCheck: document.getElementById("forceCheck"),
+      exportJsonBtn: document.getElementById("exportJsonBtn"),
+      exportCsvBtn: document.getElementById("exportCsvBtn"),
+      telemetryReadout: document.getElementById("telemetryReadout"),
+      progressFill: document.getElementById("progressFill"),
+      searchInput: document.getElementById("searchInput"),
+      clearSearchBtn: document.getElementById("clearSearchBtn"),
+      errorBanner: document.getElementById("errorBanner"),
+      ledgerBody: document.getElementById("ledgerBody"),
+      inspectorSheet: document.getElementById("inspectorSheet"),
+      inspTitle: document.getElementById("inspTitle"),
+      inspKv: document.getElementById("inspKv"),
+      inspJson: document.getElementById("inspJson"),
+      inspCopyIp: document.getElementById("inspCopyIp"),
+      inspCopyMac: document.getElementById("inspCopyMac"),
+      inspCopyJson: document.getElementById("inspCopyJson"),
+      inspPortsBtn: document.getElementById("inspPortsBtn"),
+      inspPortsBox: document.getElementById("inspPortsBox"),
+      inspClose: document.getElementById("inspClose"),
+      wireTabBtn: document.getElementById("wireTabBtn"),
+      ledgerHead: document.getElementById("ledgerHead"),
+      wireCard: document.getElementById("wireCard"),
+      wireIfaceSelect: document.getElementById("wireIfaceSelect"),
+      wireStartBtn: document.getElementById("wireStartBtn"),
+      wireStopBtn: document.getElementById("wireStopBtn"),
+      wireStatusVal: document.getElementById("wireStatusVal"),
+      wireCountVal: document.getElementById("wireCountVal"),
+      wireBytesVal: document.getElementById("wireBytesVal"),
+      wireLastVal: document.getElementById("wireLastVal"),
+    };
+
+    function ipToNum(ip) {
+      return ip.split(".").reduce((acc, oct) => (acc << 8) + Number(oct), 0) >>> 0;
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = String(text);
+      return div.innerHTML;
+    }
+
+    function showError(msg) {
+      el.errorBanner.textContent = msg;
+      el.errorBanner.classList.add("visible");
+    }
+
+    function clearError() {
+      el.errorBanner.textContent = "";
+      el.errorBanner.classList.remove("visible");
+    }
+
+    function roleFor(ip) {
+      if (state.gatewayIp && ip === state.gatewayIp) return "GW";
+      if (state.localIp && ip === state.localIp) return "YOU";
+      return null;
+    }
+
+    function getAllDisplayDevices() {
+      const missing = (state.baselineReport && state.baselineReport.missing_devices) || [];
+      return [...state.devices, ...missing];
+    }
+
+    function getFilteredDevices() {
+      const q = state.searchQuery.trim().toLowerCase();
+      const missing = (state.baselineReport && state.baselineReport.missing_devices) || [];
+      let pool = state.devices;
+      if (state.filterStatus === "missing") {
+        pool = missing;
+      } else if (state.filterStatus === "alerts") {
+        pool = state.devices.filter((d) => d.baseline_status === "NEW" || d.baseline_status === "MAC_CHANGED");
+      } else if (state.filterStatus === "all") {
+        pool = [...state.devices, ...missing];
+      } else {
+        pool = state.devices.filter((d) => d.status === state.filterStatus);
+      }
+
+      return pool
+        .filter((d) => {
+          if (!q) return true;
+          return (
+            d.ip.toLowerCase().includes(q) ||
+            d.mac.toLowerCase().includes(q) ||
+            (d.vendor || "").toLowerCase().includes(q) ||
+            (d.baseline_status || "").toLowerCase().includes(q) ||
+            d.hostname.toLowerCase().includes(q)
+          );
+        })
+        .sort((a, b) => {
+          const cmp = state.sortKey === "ip"
+            ? ipToNum(a.ip) - ipToNum(b.ip)
+            : String(a[state.sortKey] || "").localeCompare(String(b[state.sortKey] || ""));
+          return state.sortAsc ? cmp : -cmp;
+        });
+    }
+
+    function renderTelemetrySummary(durationSec) {
+      if (durationSec !== undefined) {
+        state.lastElapsed = durationSec;
+      }
+      const total = state.devices.length;
+      const active = state.devices.filter((d) => d.status === "active").length;
+      const cached = total - active;
+      let arpHtml = "";
+      if (state.arpIntegrity) {
+        const isWarn = state.arpIntegrity.status === "warning";
+        const arpClass = isWarn ? "arp-pill arp-warn" : "arp-pill arp-clean";
+        const arpLabel = isWarn ? "ARP: SPOOF WARNING" : "ARP: CLEAN";
+        arpHtml = `<span class="${arpClass}" title="${escapeHtml(state.arpIntegrity.summary)}">${arpLabel}</span>`;
+      }
+      let baselineHtml = "";
+      if (state.baselineReport) {
+        const c = state.baselineReport.counts || {};
+        if (state.baselineReport.status === "clean") {
+          baselineHtml = `<span class="arp-pill arp-clean" title="${escapeHtml(state.baselineReport.summary)}">BASELINE: ALL TRUSTED</span>`;
+        } else if (state.baselineReport.status === "error") {
+          baselineHtml = `<span class="arp-pill arp-warn" title="${escapeHtml(state.baselineReport.summary)}">BASELINE: ERROR</span>`;
+        } else {
+          const parts = [];
+          if (c.NEW) parts.push(`${c.NEW} NEW`);
+          if (c.MAC_CHANGED) parts.push(`${c.MAC_CHANGED} MAC_CHANGED`);
+          if (c.MISSING) parts.push(`${c.MISSING} MISSING`);
+          const pillClass = (c.NEW || c.MAC_CHANGED) ? "arp-pill arp-warn" : "arp-pill trust-missing";
+          baselineHtml = `<span class="${pillClass}" title="${escapeHtml(state.baselineReport.summary)}">BASELINE: ${parts.join(" · ") || "DIFF"}</span>`;
+        }
+      } else if (state.baselineExists) {
+        baselineHtml = `<span class="arp-pill arp-clean">BASELINE: ${state.baselineCount} TRUSTED</span>`;
+      }
+      el.telemetryReadout.innerHTML = `
+        <span class="metric-item"><strong>${total}</strong>HOSTS</span>
+        <span class="metric-item metric-active"><strong>${active}</strong>ACTIVE</span>
+        <span class="metric-item metric-cached"><strong>${cached}</strong>CACHED</span>
+        <span class="metric-item">${state.lastElapsed != null ? state.lastElapsed.toFixed(2) + "s" : "—"}</span>
+        ${arpHtml}
+        ${baselineHtml}
+      `;
+      el.progressFill.style.width = "0%";
+    }
+
+    function renderLiveProgress(job) {
+      const phaseLabels = {
+        probing: "PHASE 1/3 · PROBING",
+        arp: "PHASE 2/3 · ARP CACHE",
+        dns: "PHASE 3/3 · REVERSE DNS",
+      };
+      const label = phaseLabels[job.phase] || "SWEEPING";
+      const pct = job.total > 0 ? Math.min(100, Math.round((job.completed / job.total) * 100)) : 20;
+      el.telemetryReadout.innerHTML = `
+        <span class="metric-item"><strong>${label}</strong> (${job.completed}/${job.total}) · ${Number(job.elapsed_seconds || 0).toFixed(1)}s</span>
+      `;
+      el.progressFill.style.width = `${pct}%`;
+    }
+
+    function renderRadar() {
+      const cx = 150, cy = 150;
+      const visible = state.devices.slice(0, 28);
+      const overflow = Math.max(0, state.devices.length - visible.length);
+      el.scopeOverflow.textContent = overflow ? `+${overflow} MORE` : "";
+
+      let svg = `
+        <circle cx="${cx}" cy="${cy}" r="118" fill="none" stroke="#648067" stroke-width="0.8" stroke-dasharray="3 3"/>
+        <circle cx="${cx}" cy="${cy}" r="74" fill="none" stroke="#648067" stroke-width="0.8"/>
+        <line x1="${cx}" y1="16" x2="${cx}" y2="284" stroke="#648067" stroke-width="0.6" opacity="0.6"/>
+        <line x1="16" y1="${cy}" x2="284" y2="${cy}" stroke="#648067" stroke-width="0.6" opacity="0.6"/>
+      `;
+
+      const radial = visible.filter((d) => d.ip !== state.gatewayIp);
+      radial.forEach((d, idx) => {
+        const angle = (idx / Math.max(1, radial.length)) * Math.PI * 2 - Math.PI / 2;
+        const radius = d.status === "active" ? 76 + (idx % 2) * 32 : 112;
+        const x = cx + Math.cos(angle) * radius;
+        const y = cy + Math.sin(angle) * radius;
+        const isSel = state.selectedIp === d.ip || state.hoveredIp === d.ip;
+        const isActive = d.status === "active";
+        const isBaselineAlert = d.baseline_status === "NEW" || d.baseline_status === "MAC_CHANGED";
+
+        const lineColor = (isSel || isBaselineAlert) ? "#B83A2D" : (isActive ? "#DCC9A9" : "#C48A5A");
+        const dash = isActive ? "" : 'stroke-dasharray="4 3"';
+        const dotFill = isSel ? "#B83A2D" : (isBaselineAlert ? "#B83A2D" : (isActive ? "#DCC9A9" : "#374B3A"));
+        const dotStroke = (isSel || isBaselineAlert) ? "#F7EFE1" : "#DCC9A9";
+        const r = isSel ? 7 : (isBaselineAlert ? 6 : 5);
+
+        svg += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${lineColor}" stroke-width="${isSel ? 1.8 : 1}" ${dash} opacity="${isSel ? 1 : 0.72}"/>`;
+        svg += `
+          <g class="node-group" data-ip="${escapeHtml(d.ip)}">
+            <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${dotFill}" stroke="${dotStroke}" stroke-width="1.6"/>
+            <title>${escapeHtml(d.ip)} · ${escapeHtml(d.hostname)}</title>
+          </g>
+        `;
+      });
+
+      const gwSelected = state.gatewayIp && state.selectedIp === state.gatewayIp;
+      svg += `
+        <g class="node-group" data-ip="${escapeHtml(state.gatewayIp || "")}">
+          <circle cx="${cx}" cy="${cy}" r="${gwSelected ? 11 : 9}" fill="#B83A2D" stroke="#F7EFE1" stroke-width="2"/>
+          <text x="${cx}" y="${cy + 22}" text-anchor="middle" fill="#DCC9A9" font-family="monospace" font-size="9">${escapeHtml(state.gatewayIp || "LAN")}</text>
+        </g>
+      `;
+
+      el.radarSvg.innerHTML = svg;
+
+      el.radarSvg.querySelectorAll(".node-group").forEach((g) => {
+        const ip = g.dataset.ip;
+        if (!ip) return;
+        g.addEventListener("mouseenter", () => {
+          const dev = state.devices.find((d) => d.ip === ip);
+          state.hoveredIp = ip;
+          el.scopeReadout.textContent = dev ? `${dev.ip} · ${dev.hostname}` : ip;
+          renderRadar();
+        });
+        g.addEventListener("mouseleave", () => {
+          state.hoveredIp = null;
+          el.scopeReadout.textContent = state.currentTarget;
+          renderRadar();
+        });
+        g.addEventListener("click", () => selectHost(ip));
+      });
+    }
+
+    function renderBaselineBadge(dev) {
+      const st = dev.baseline_status;
+      if (!st) return '<span class="trust-none">—</span>';
+      if (st === "TRUSTED") return '<span class="trust-pill trust-trusted">TRUSTED</span>';
+      if (st === "NEW") return '<span class="trust-pill trust-new">NEW</span>';
+      if (st === "MAC_CHANGED") {
+        const tip = dev.expected_mac ? `Expected ${dev.expected_mac}` : "MAC mismatch";
+        return `<span class="trust-pill trust-changed" title="${escapeHtml(tip)}">MAC_CHANGED</span>`;
+      }
+      if (st === "MISSING") return '<span class="trust-pill trust-missing">MISSING</span>';
+      return `<span class="trust-none">${escapeHtml(st)}</span>`;
+    }
+
+    function renderLedger() {
+      const rows = getFilteredDevices();
+      if (!rows.length) {
+        const hasAny = state.devices.length || ((state.baselineReport && state.baselineReport.missing_devices && state.baselineReport.missing_devices.length) || 0);
+        el.ledgerBody.innerHTML = `<div class="empty-state">${
+          hasAny
+            ? "No hosts match the current search or filter."
+            : "Awaiting subnet sweep — press SCAN on the console."
+        }</div>`;
+        return;
+      }
+
+      el.ledgerBody.innerHTML = rows.map((d, idx) => {
+        const num = String(idx + 1).padStart(2, "0");
+        const role = roleFor(d.ip);
+        const roleHtml = role === "GW"
+          ? '<span class="role-tag tag-gw">GW</span>'
+          : (role === "YOU" ? '<span class="role-tag tag-you">YOU</span>' : "");
+        const selectedClass = state.selectedIp === d.ip ? "selected" : "";
+        const missingClass = d.baseline_status === "MISSING" ? "row-missing" : "";
+        const isActive = d.status === "active";
+        const isMissing = d.status === "missing";
+        const statusClass = isMissing ? "status-missing" : (isActive ? "status-active" : "status-cached");
+        const dotClass = isMissing ? "dot-missing" : (isActive ? "dot-active" : "dot-cached");
+        const statusText = isMissing ? "OFFLINE" : (isActive ? "ACTIVE" : "CACHED");
+        const hostClass = d.hostname === "Unknown" ? "host-cell host-unknown" : "host-cell";
+        const vendor = d.vendor || "Unknown";
+        const vendorHtml = d.randomized_mac
+          ? '<span class="role-tag tag-rand">RANDOMIZED</span>'
+          : escapeHtml(vendor);
+
+        return `
+          <div class="ledger-row ${selectedClass} ${missingClass}" data-ip="${escapeHtml(d.ip)}">
+            <span class="idx-cell">${num}</span>
+            <span class="ip-cell">
+              ${escapeHtml(d.ip)} ${roleHtml}
+              <button class="copy-micro" type="button" data-copy="${escapeHtml(d.ip)}">COPY</button>
+            </span>
+            <span class="mac-cell">
+              ${escapeHtml(d.mac)}
+              <button class="copy-micro" type="button" data-copy="${escapeHtml(d.mac)}">COPY</button>
+            </span>
+            <span class="status-label ${statusClass}">
+              <span class="dot ${dotClass}"></span>
+              ${statusText}
+            </span>
+            <span>${renderBaselineBadge(d)}</span>
+            <span class="vendor-cell" title="${escapeHtml(vendor)}">${vendorHtml}</span>
+            <span class="${hostClass}" title="${escapeHtml(d.hostname)}">${escapeHtml(d.hostname)}</span>
+          </div>
+        `;
+      }).join("");
+
+      el.ledgerBody.querySelectorAll(".ledger-row").forEach((row) => {
+        const ip = row.dataset.ip;
+        row.addEventListener("mouseenter", () => {
+          state.hoveredIp = ip;
+          el.scopeReadout.textContent = ip;
+          renderRadar();
+        });
+        row.addEventListener("mouseleave", () => {
+          state.hoveredIp = null;
+          el.scopeReadout.textContent = state.currentTarget;
+          renderRadar();
+        });
+        row.addEventListener("click", (e) => {
+          const copyBtn = e.target.closest("button[data-copy]");
+          if (copyBtn) {
+            e.stopPropagation();
+            copyText(copyBtn.dataset.copy, copyBtn);
+            return;
+          }
+          selectHost(ip);
+        });
+      });
+    }
+
+    function selectHost(ip) {
+      const dev = getAllDisplayDevices().find((d) => d.ip === ip);
+      if (!dev) return;
+      state.selectedIp = ip;
+      renderLedger();
+      renderRadar();
+
+      const role = roleFor(dev.ip);
+      const roleDesc = role === "GW" ? "Gateway Router" : (role === "YOU" ? "This Machine" : "LAN Host");
+      const statusDesc = dev.status === "missing"
+        ? "missing (trusted host offline)"
+        : (dev.status === "active"
+          ? "active (replied to ICMP/TCP probe)"
+          : "arp-cached (present in OS ARP cache)");
+
+      const macType = dev.randomized_mac
+        ? "Locally Administered (Randomized)"
+        : "IEEE Global (OUI)";
+      const baselineDesc = dev.baseline_status || "No baseline loaded";
+      const expectedMacHtml = dev.expected_mac
+        ? `<span class="kv-key">EXPECTED MAC</span><span class="kv-val">${escapeHtml(dev.expected_mac)}</span>`
+        : "";
+
+      el.inspTitle.textContent = `Host Inspector — ${dev.ip}`;
+      el.inspKv.innerHTML = `
+        <span class="kv-key">IPv4</span><span class="kv-val">${escapeHtml(dev.ip)}</span>
+        <span class="kv-key">MAC</span><span class="kv-val">${escapeHtml(dev.mac)}</span>
+        <span class="kv-key">VENDOR</span><span class="kv-val">${escapeHtml(dev.vendor || "Unknown")}</span>
+        <span class="kv-key">MAC TYPE</span><span class="kv-val">${escapeHtml(macType)}</span>
+        <span class="kv-key">STATUS</span><span class="kv-val">${escapeHtml(statusDesc)}</span>
+        <span class="kv-key">BASELINE</span><span class="kv-val">${escapeHtml(baselineDesc)}</span>
+        ${expectedMacHtml}
+        <span class="kv-key">HOSTNAME</span><span class="kv-val">${escapeHtml(dev.hostname)}</span>
+        <span class="kv-key">ROLE</span><span class="kv-val">${escapeHtml(roleDesc)}</span>
+        <span class="kv-key">SUBNET</span><span class="kv-val">${escapeHtml(state.currentTarget)}</span>
+      `;
+      el.inspJson.textContent = JSON.stringify(dev, null, 2);
+      renderInspectorPorts(dev.ip);
+      el.inspectorSheet.classList.add("open");
+    }
+
+    function renderInspectorPorts(ip) {
+      const report = state.portReports[ip];
+      if (!report) {
+        el.inspPortsBox.classList.remove("open");
+        el.inspPortsBox.innerHTML = "";
+        return;
+      }
+      const rowsHtml = (report.ports || []).map((p) => {
+        const isOpen = p.state === "OPEN";
+        const chipCls = isOpen ? "port-chip open" : "port-chip";
+        const stateCls = isOpen ? "status-active" : "status-missing";
+        return `
+          <div class="${chipCls}">
+            <span><strong>${p.port}/tcp</strong> ${escapeHtml(p.service)}</span>
+            <span class="${stateCls}">${escapeHtml(p.state)} · ${Number(p.latency_ms).toFixed(1)}ms</span>
+          </div>
+        `;
+      }).join("");
+
+      el.inspPortsBox.innerHTML = `
+        <div class="ports-head">
+          <span><strong>TCP PORT CHECK (8 PORTS)</strong></span>
+          <span class="arp-pill arp-clean">${escapeHtml(report.summary)}</span>
+        </div>
+        <div class="ports-grid">${rowsHtml}</div>
+      `;
+      el.inspPortsBox.classList.add("open");
+    }
+
+    async function runCheckPorts(ip) {
+      if (!ip) return;
+      el.inspPortsBtn.disabled = true;
+      const oldLabel = el.inspPortsBtn.textContent;
+      el.inspPortsBtn.textContent = "Checking...";
+      try {
+        const res = await fetch("/api/ports", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ip }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Port check failed.");
+        state.portReports[ip] = data;
+        if (state.selectedIp === ip) renderInspectorPorts(ip);
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        el.inspPortsBtn.disabled = false;
+        el.inspPortsBtn.textContent = oldLabel;
+      }
+    }
+
+    function closeInspector() {
+      state.selectedIp = null;
+      el.inspectorSheet.classList.remove("open");
+      renderLedger();
+      renderRadar();
+    }
+
+    async function copyText(text, btn) {
+      try {
+        await navigator.clipboard.writeText(text);
+        if (btn) {
+          const old = btn.textContent;
+          btn.textContent = "OK";
+          setTimeout(() => { btn.textContent = old; }, 800);
+        }
+      } catch (_) {}
+    }
+
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function refreshAlertsBanner() {
+      const msgs = [];
+      if (state.arpIntegrity && state.arpIntegrity.status === "warning") {
+        const dups = state.arpIntegrity.duplicate_macs
+          .map((d) => `${d.mac} (${d.ips.join(", ")})`)
+          .join("; ");
+        msgs.push(`${state.arpIntegrity.summary}: ${dups}`);
+      }
+      if (state.baselineReport && (state.baselineReport.status === "alert")) {
+        const c = state.baselineReport.counts || {};
+        msgs.push(`ROGUE / SPOOF ALERT — ${c.NEW || 0} NEW, ${c.MAC_CHANGED || 0} MAC_CHANGED against trusted baseline`);
+      }
+      if (msgs.length) {
+        showError(msgs.join(" | "));
+      } else {
+        clearError();
+      }
+    }
+
+    function updateBaselineControls() {
+      el.trustLanBtn.disabled = state.scanning || state.devices.length === 0;
+      el.clearBaselineBtn.classList.toggle("visible", state.baselineExists);
+    }
+
+    async function pollJob(jobId) {
+      while (state.scanning) {
+        const res = await fetch(`/api/scan/${jobId}`);
+        const job = await res.json();
+        if (!res.ok) {
+          throw new Error(job.error || "Lost track of scan job.");
+        }
+        if (job.phase === "error") {
+          throw new Error(job.error || "Scan failed.");
+        }
+        if (job.phase === "done") {
+          state.devices = job.devices || [];
+          state.arpIntegrity = job.arp_integrity || null;
+          state.baselineReport = job.baseline_report || null;
+          if (state.baselineReport) {
+            state.baselineExists = true;
+            state.baselineCount = state.baselineReport.baseline_count || 0;
+          }
+          state.currentTarget = job.target || state.currentTarget;
+          state.gatewayIp = job.gateway_ip || state.gatewayIp;
+          state.localIp = job.local_ip || state.localIp;
+          refreshAlertsBanner();
+          el.scopeReadout.textContent = state.currentTarget;
+          el.exportJsonBtn.disabled = state.devices.length === 0;
+          el.exportCsvBtn.disabled = state.devices.length === 0;
+          updateBaselineControls();
+          renderTelemetrySummary(job.elapsed_seconds);
+          renderLedger();
+          renderRadar();
+          return;
+        }
+        renderLiveProgress(job);
+        await new Promise((r) => setTimeout(r, 200));
+      }
+    }
+
+    el.scanForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (window.location.protocol === "file:") {
+        showError('Opened via file:// — run "python web_ui.py" or "python wifi_scanner.py --web" to scan live network hosts.');
+        return;
+      }
+      clearError();
+      state.scanning = true;
+      state.selectedIp = null;
+      el.inspectorSheet.classList.remove("open");
+      el.scanBtn.disabled = true;
+      el.scanBtn.textContent = "...";
+      el.stateTag.textContent = "SWEEPING";
+      el.stateTag.classList.add("sweeping");
+
+      try {
+        const res = await fetch("/api/scan", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            target: el.targetInput.value.trim(),
+            workers: Number(el.workersInput.value) || 64,
+            timeout: Number(el.timeoutInput.value) || 0.5,
+            ping_only: el.pingOnlyCheck.checked,
+            force: el.forceCheck.checked,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || "Failed to start scan.");
+        }
+        await pollJob(data.job_id);
+      } catch (err) {
+        showError(err.message);
+        renderTelemetrySummary(null);
+      } finally {
+        state.scanning = false;
+        el.scanBtn.disabled = false;
+        el.scanBtn.textContent = "SCAN";
+        el.stateTag.textContent = "READY";
+        el.stateTag.classList.remove("sweeping");
+        updateBaselineControls();
+      }
+    });
+
+    el.trustLanBtn.addEventListener("click", async () => {
+      if (!state.devices.length) return;
+      clearError();
+      el.trustLanBtn.disabled = true;
+      const prevLabel = el.trustLanBtn.textContent;
+      el.trustLanBtn.textContent = "SAVING...";
+      try {
+        const res = await fetch("/api/baseline", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            network: state.currentTarget,
+            devices: state.devices,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || "Failed to save baseline.");
+        }
+        state.devices = data.devices || state.devices;
+        state.baselineReport = data.baseline_report || null;
+        state.baselineExists = true;
+        state.baselineCount = data.count || state.devices.length;
+        refreshAlertsBanner();
+        updateBaselineControls();
+        renderTelemetrySummary();
+        renderLedger();
+        renderRadar();
+        if (state.selectedIp) selectHost(state.selectedIp);
+        el.trustLanBtn.textContent = "LAN TRUSTED ✓";
+        setTimeout(() => { el.trustLanBtn.textContent = prevLabel; }, 1400);
+      } catch (err) {
+        showError(err.message);
+        el.trustLanBtn.textContent = prevLabel;
+      } finally {
+        updateBaselineControls();
+      }
+    });
+
+    el.clearBaselineBtn.addEventListener("click", async () => {
+      try {
+        const res = await fetch("/api/baseline", { method: "DELETE" });
+        if (!res.ok) throw new Error("Failed to clear baseline.");
+        state.baselineExists = false;
+        state.baselineCount = 0;
+        state.baselineReport = null;
+        state.devices = state.devices.map((d) => {
+          const copy = { ...d };
+          delete copy.baseline_status;
+          delete copy.expected_mac;
+          return copy;
+        });
+        refreshAlertsBanner();
+        updateBaselineControls();
+        renderTelemetrySummary();
+        renderLedger();
+        renderRadar();
+        if (state.selectedIp) selectHost(state.selectedIp);
+      } catch (err) {
+        showError(err.message);
+      }
+    });
+
+    el.paramsToggleBtn.addEventListener("click", () => {
+      const open = el.paramsTray.classList.toggle("open");
+      el.paramsArrow.textContent = open ? "▴" : "▾";
+    });
+
+    el.resetCidrBtn.addEventListener("click", () => {
+      el.targetInput.value = state.defaultNetwork;
+    });
+
+    el.searchInput.addEventListener("input", () => {
+      state.searchQuery = el.searchInput.value;
+      el.clearSearchBtn.classList.toggle("visible", state.searchQuery.length > 0);
+      renderLedger();
+    });
+
+    el.clearSearchBtn.addEventListener("click", () => {
+      el.searchInput.value = "";
+      state.searchQuery = "";
+      el.clearSearchBtn.classList.remove("visible");
+      renderLedger();
+    });
+
+    document.querySelectorAll(".mode-tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".mode-tab").forEach((t) => t.classList.remove("active"));
+        tab.classList.add("active");
+        if (tab.dataset.filter === "wire") {
+          el.ledgerHead.style.display = "none";
+          el.ledgerBody.style.display = "none";
+          el.wireCard.classList.add("open");
+          closeInspector();
+          loadWireInterfaces();
+          refreshWireStatus();
+          return;
+        }
+        el.wireCard.classList.remove("open");
+        el.ledgerHead.style.display = "";
+        el.ledgerBody.style.display = "";
+        state.filterStatus = tab.dataset.filter;
+        renderLedger();
+      });
+    });
+
+    async function loadWireInterfaces() {
+      try {
+        const res = await fetch("/api/wire/interfaces");
+        const data = await res.json();
+        const ifaces = data.interfaces || [];
+        if (!ifaces.length) {
+          el.wireIfaceSelect.innerHTML = `<option value="">No Npcap/libpcap adapter found</option>`;
+          return;
+        }
+        el.wireIfaceSelect.innerHTML = ifaces
+          .map((i) => `<option value="${escapeHtml(i.id)}">${escapeHtml(i.label)}</option>`)
+          .join("");
+      } catch (_) {}
+    }
+
+    function renderWireStatus(snap) {
+      el.wireStatusVal.textContent = snap.running ? "CAPTURING" : "STOPPED";
+      el.wireStatusVal.style.color = snap.running ? "var(--sage-deep)" : "var(--ink)";
+      el.wireCountVal.textContent = String(snap.packet_count || 0);
+      el.wireBytesVal.textContent = `${snap.byte_count || 0} B`;
+      el.wireLastVal.textContent = snap.last_packet_len
+        ? `${snap.last_packet_len} B (${snap.last_packet_time || ""})`
+        : "—";
+      el.wireStartBtn.disabled = Boolean(snap.running);
+      el.wireStopBtn.disabled = !snap.running;
+      if (snap.error) showError(snap.error);
+    }
+
+    async function refreshWireStatus() {
+      try {
+        const res = await fetch("/api/wire/status");
+        if (!res.ok) return;
+        const snap = await res.json();
+        renderWireStatus(snap);
+        if (snap.running && !state.wirePollTimer) {
+          state.wirePollTimer = setInterval(refreshWireStatus, 500);
+        } else if (!snap.running && state.wirePollTimer) {
+          clearInterval(state.wirePollTimer);
+          state.wirePollTimer = null;
+        }
+      } catch (_) {}
+    }
+
+    el.wireStartBtn.addEventListener("click", async () => {
+      clearError();
+      const iface = el.wireIfaceSelect.value;
+      if (!iface) {
+        showError("Select a network interface first.");
+        return;
+      }
+      try {
+        const res = await fetch("/api/wire/start", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ interface: iface }),
+        });
+        const snap = await res.json();
+        if (!res.ok) throw new Error(snap.error || "Could not start capture.");
+        renderWireStatus(snap);
+        if (!state.wirePollTimer) {
+          state.wirePollTimer = setInterval(refreshWireStatus, 500);
+        }
+      } catch (err) {
+        showError(err.message);
+      }
+    });
+
+    el.wireStopBtn.addEventListener("click", async () => {
+      try {
+        const res = await fetch("/api/wire/stop", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: "{}",
+        });
+        if (res.ok) renderWireStatus(await res.json());
+      } finally {
+        if (state.wirePollTimer) {
+          clearInterval(state.wirePollTimer);
+          state.wirePollTimer = null;
+        }
+      }
+    });
+
+    document.querySelectorAll(".ledger-head span[data-sort]").forEach((hdr) => {
+      hdr.addEventListener("click", () => {
+        const key = hdr.dataset.sort;
+        state.sortAsc = state.sortKey === key ? !state.sortAsc : true;
+        state.sortKey = key;
+        renderLedger();
+      });
+    });
+
+    el.exportJsonBtn.addEventListener("click", () => {
+      downloadFile("network_scan.json", JSON.stringify(getAllDisplayDevices(), null, 2), "application/json");
+    });
+
+    el.exportCsvBtn.addEventListener("click", () => {
+      const allDevices = getAllDisplayDevices();
+      const hasBaseline = allDevices.some((d) => Boolean(d.baseline_status));
+      const header = hasBaseline
+        ? "ip,mac,status,baseline_status,expected_mac,vendor,randomized_mac,hostname"
+        : "ip,mac,status,vendor,randomized_mac,hostname";
+      const lines = allDevices.map((d) => {
+        const cols = hasBaseline
+          ? [d.ip, d.mac, d.status, d.baseline_status || "", d.expected_mac || "", d.vendor || "Unknown", Boolean(d.randomized_mac), d.hostname]
+          : [d.ip, d.mac, d.status, d.vendor || "Unknown", Boolean(d.randomized_mac), d.hostname];
+        return cols.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",");
+      });
+      downloadFile("network_scan.csv", [header, ...lines].join("\n"), "text/csv");
+    });
+
+    el.inspClose.addEventListener("click", closeInspector);
+    el.inspPortsBtn.addEventListener("click", () => {
+      if (state.selectedIp) runCheckPorts(state.selectedIp);
+    });
+    el.inspCopyIp.addEventListener("click", () => {
+      if (state.selectedIp) copyText(state.selectedIp, el.inspCopyIp);
+    });
+    el.inspCopyMac.addEventListener("click", () => {
+      const dev = getAllDisplayDevices().find((d) => d.ip === state.selectedIp);
+      if (dev) copyText(dev.mac, el.inspCopyMac);
+    });
+    el.inspCopyJson.addEventListener("click", () => {
+      const dev = getAllDisplayDevices().find((d) => d.ip === state.selectedIp);
+      if (dev) copyText(JSON.stringify(dev, null, 2), el.inspCopyJson);
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "/" && document.activeElement.tagName !== "INPUT") {
+        e.preventDefault();
+        el.searchInput.focus();
+      } else if (e.key === "Escape") {
+        closeInspector();
+        el.paramsTray.classList.remove("open");
+        el.paramsArrow.textContent = "▾";
+      }
+    });
+
+    async function init() {
+      if (window.location.protocol === "file:") {
+        showError('Opened directly as a file — run "python web_ui.py" or "python wifi_scanner.py --web" so the scanner can display real live results.');
+        el.targetInput.value = state.defaultNetwork;
+        renderRadar();
+        return;
+      }
+      try {
+        const res = await fetch("/api/defaults");
+        const data = await res.json();
+        state.defaultNetwork = data.default_network || "192.168.1.0/24";
+        state.localIp = data.local_ip || null;
+        state.gatewayIp = data.gateway_ip || null;
+        state.baselineExists = Boolean(data.baseline_exists);
+        state.baselineCount = Number(data.baseline_count || 0);
+        state.currentTarget = state.defaultNetwork;
+        el.targetInput.value = state.defaultNetwork;
+        el.scopeReadout.textContent = state.defaultNetwork;
+        updateBaselineControls();
+        renderTelemetrySummary(null);
+      } catch (_) {
+        el.targetInput.value = state.defaultNetwork;
+        el.scopeReadout.textContent = state.defaultNetwork;
+      }
+      renderRadar();
+    }
+
+    init();
+  </script>
+</body>
+</html>

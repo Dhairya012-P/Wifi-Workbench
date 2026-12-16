@@ -1,0 +1,57 @@
+================================================================================
+WIFI WORKBENCH — BABY-STEP MASTERY DIARY
+Owner: Dhairya Poojara (KAI / @Dhairya012-P)
+Folder: C:\Users\Asus\Desktop\CyberSec Projects\wifi workbench\
+Origin: Exact clone of `wifi scanner\draft3` (keeps `draft3` untouched for Draft 4/5)
+Rule 1: Keep the EXACT same look & feel (#4E6851 / #DCC9A9 / #B83A2D split UI)
+Rule 2: Add ONLY ONE tiny baby step at a time — ONLY after understanding it 100%
+================================================================================
+
+[QUICK COMMANDS]
+  cd "C:\Users\Asus\Desktop\CyberSec Projects\wifi workbench"
+  python wifi_scanner.py --web
+  python wifi_scanner.py --gui
+  python wifi_scanner.py --ports 192.168.1.1
+  python -m unittest discover -s tests -v
+
+--------------------------------------------------------------------------------
+PART 1: WHAT IS IN THIS PROJECT RIGHT NOW
+--------------------------------------------------------------------------------
+
+[x] BASELINE (`draft3` clone)
+    - Subnet auto-detection, ICMP + TCP sweep, ARP table + ARP spoof warning,
+      OUI vendor lookup, randomized MAC flag, and Trusted Baseline (`baseline.json`).
+
+[x] ZENMAP BABY STEP 1 — Basic TCP Port Check (`OPEN` / `CLOSED` / `FILTERED`)
+    Files: `wifi_scanner.py`, `web_ui.py`, `static/index.html`, `desktop_ui.py`
+    How it works:
+    - Uses `socket.connect_ex((ip, port))` on 8 common ports (21, 22, 23, 80, 443, 445, 3389, 8080).
+    - `0` -> `OPEN`, `ECONNREFUSED` -> `CLOSED`, timeout -> `FILTERED`, plus RTT latency (ms).
+
+[x] WIRESHARK BABY STEP 1 — Interface Picker & Live Packet Counter
+    Files: `wire_tap.py`, `web_ui.py`, `static/index.html`, `desktop_ui.py`
+    How it works:
+    - Uses pure-Python `ctypes` to call Npcap (`wpcap.dll` on Windows) or `libpcap` (Linux).
+    - `pcap_findalldevs()` lists your network adapters.
+    - `pcap_open_live()` + `pcap_next_ex()` + `pcap_close()` opens the Wi-Fi card and counts
+      live frames + total bytes + last frame length (no decoding yet).
+
+--------------------------------------------------------------------------------
+PART 2: UPCOMING BABY STEPS (ONLY MOVE FORWARD WHEN READY)
+--------------------------------------------------------------------------------
+
+[ ] ZENMAP BABY STEP 2 — Service Banners (`-sV` light)
+    - Read the greeting line from `OPEN` ports (`SSH-2.0-...`, `HTTP/1.0 200 OK`).
+
+[ ] ZENMAP BABY STEP 3 — Exposure Rating
+    - Label open ports cleanly (`CLEAN` / `REVIEW` / `FLAGGED` for cleartext Telnet/FTP).
+
+[ ] WIRESHARK BABY STEP 2 — Decode Packet Headers
+    - Read `Ethernet -> IPv4 -> TCP/UDP/DNS/ARP` (`Src IP -> Dst IP`, `Protocol`, `Length`).
+
+[ ] WIRESHARK BABY STEP 3 — Payload, Follow TCP Stream & Cleartext Password Alert
+    - Inspect packet text, stitch TCP stream, flag cleartext `password=` / FTP `PASS`.
+
+[ ] WIRESHARK BABY STEP 4 — `.pcap` Open & Export
+    - Load saved Wireshark `.pcap` files and export captures back to `.pcap`.
+================================================================================
