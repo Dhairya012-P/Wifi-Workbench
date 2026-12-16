@@ -1,6 +1,7 @@
 ================================================================================
 WIFI WORKBENCH — BABY-STEP MASTERY DIARY
 Owner: Dhairya Poojara (KAI / @Dhairya012-P)
+Repo:  https://github.com/Dhairya012-P/Wifi-Workbench (Tag: v0.1.0-workbench)
 Folder: C:\Users\Asus\Desktop\CyberSec Projects\wifi workbench\
 Origin: Exact clone of `wifi scanner\draft3` (keeps `draft3` untouched for Draft 4/5)
 Rule 1: Keep the EXACT same look & feel (#4E6851 / #DCC9A9 / #B83A2D split UI)
@@ -15,7 +16,7 @@ Rule 2: Add ONLY ONE tiny baby step at a time — ONLY after understanding it 10
   python -m unittest discover -s tests -v
 
 --------------------------------------------------------------------------------
-PART 1: WHAT IS IN THIS PROJECT RIGHT NOW
+PART 1: WHAT IS DONE (LOG — 2026-12-17)
 --------------------------------------------------------------------------------
 
 [x] BASELINE (`draft3` clone)
@@ -35,6 +36,15 @@ PART 1: WHAT IS IN THIS PROJECT RIGHT NOW
     - `pcap_findalldevs()` lists your network adapters.
     - `pcap_open_live()` + `pcap_next_ex()` + `pcap_close()` opens the Wi-Fi card and counts
       live frames + total bytes + last frame length (no decoding yet).
+    - Verified live on Wi-Fi 6 NIC (54 frames / 6,602 B) + 32/32 unit tests passing.
+
+[x] GITHUB LAUNCH, CISO TECHNICAL NOTE & PROFILE UPDATE (2026-12-17)
+    - Created & pushed `https://github.com/Dhairya012-P/Wifi-Workbench` (branch `main`, tag `v0.1.0-workbench`).
+    - Generated custom `assets/banner.png`, KAI-styled `README.md`, `LICENSE`, `SECURITY.md`,
+      `CONTRIBUTING.md`, `CHANGELOG.md`, `DRAFT_NOTES.md`, `pyproject.toml`, and `.github/ISSUE_TEMPLATE/`.
+    - Generated 4-page `docs/Universal_Network_Scanner_Technical_Note.pdf` (plus `.md`/`.html`)
+      for industry review (`ak@digitruce.com`).
+    - Updated GitHub Profile (`Dhairya012-P/Dhairya012-P`) to feature `Wifi-Workbench` alongside `Universal_Network_Scanner`.
 
 --------------------------------------------------------------------------------
 PART 2: UPCOMING BABY STEPS (ONLY MOVE FORWARD WHEN READY)
