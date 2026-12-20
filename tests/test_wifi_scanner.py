@@ -17,7 +17,7 @@ import wifi_scanner
 
 class TestMacNormalization(unittest.TestCase):
     def test_valid_formats(self):
-        self.assertEqual(wifi_scanner.normalize_mac("08-63-32-61-fb-c3"), "08:63:32:61:FB:C3")
+        self.assertEqual(wifi_scanner.normalize_mac("04-aa-bb-11-22-33"), "04:AA:BB:11:22:33")
         self.assertEqual(wifi_scanner.normalize_mac("8:0:27:1:a:f"), "08:00:27:01:0A:0F")
         self.assertEqual(wifi_scanner.normalize_mac("aa:bb:cc:dd:ee:ff"), "AA:BB:CC:DD:EE:FF")
 
@@ -52,11 +52,11 @@ Ethernet adapter Wi-Fi:
     def test_parse_local_mac_parsers(self):
         win_out = (
             "Wireless LAN adapter Wi-Fi:\n"
-            "   Physical Address. . . . . . . . . : 4c-23-38-ad-81-91\n"
-            "   IPv4 Address. . . . . . . . . . . : 192.168.58.161(Preferred)\n"
+            "   Physical Address. . . . . . . . . : 04-cc-dd-22-33-44\n"
+            "   IPv4 Address. . . . . . . . . . . : 192.0.2.161(Preferred)\n"
         )
-        self.assertEqual(wifi_scanner.parse_ipconfig_mac(win_out, "192.168.58.161"), "4C:23:38:AD:81:91")
-        self.assertIsNone(wifi_scanner.parse_ipconfig_mac(win_out, "192.168.58.99"))
+        self.assertEqual(wifi_scanner.parse_ipconfig_mac(win_out, "192.0.2.161"), "04:CC:DD:22:33:44")
+        self.assertIsNone(wifi_scanner.parse_ipconfig_mac(win_out, "192.0.2.99"))
 
         mac_out = "en0: flags=8863<UP>\n\tether a4:83:e7:11:22:33\n\tinet 192.168.1.44 netmask 0xffffff00\n"
         self.assertEqual(wifi_scanner.parse_ifconfig_mac(mac_out, "192.168.1.44"), "A4:83:E7:11:22:33")
@@ -70,11 +70,11 @@ class TestArpParsing(unittest.TestCase):
     def test_parse_proc_net_arp_filters_zero_mac(self):
         content = (
             "IP address       HW type     Flags       HW address            Mask     Device\n"
-            "192.168.1.1      0x1         0x2         08:63:32:61:fb:c3     *        wlan0\n"
+            "192.168.1.1      0x1         0x2         04:aa:bb:11:22:33     *        wlan0\n"
             "192.168.1.99     0x1         0x0         00:00:00:00:00:00     *        wlan0\n"
         )
         parsed = wifi_scanner.parse_proc_net_arp(content)
-        self.assertEqual(parsed, {"192.168.1.1": "08:63:32:61:FB:C3"})
+        self.assertEqual(parsed, {"192.168.1.1": "04:AA:BB:11:22:33"})
 
     def test_parse_proc_net_arp_empty(self):
         self.assertEqual(wifi_scanner.parse_proc_net_arp(""), {})
@@ -83,7 +83,7 @@ class TestArpParsing(unittest.TestCase):
         sample = """
 Interface: 192.168.1.10 --- 0x5
   Internet Address      Physical Address      Type
-  192.168.1.1           08-63-32-61-fb-c3     dynamic
+  192.168.1.1           04-aa-bb-11-22-33     dynamic
   192.168.1.2           00-00-00-00-00-00     static
   192.168.1.255         ff-ff-ff-ff-ff-ff     static
 ? (192.168.1.5) at 8:0:27:1:a:f on en0 ifscope [ethernet]
@@ -93,7 +93,7 @@ Interface: 192.168.1.10 --- 0x5
         self.assertEqual(
             parsed,
             {
-                "192.168.1.1": "08:63:32:61:FB:C3",
+                "192.168.1.1": "04:AA:BB:11:22:33",
                 "192.168.1.5": "08:00:27:01:0A:0F",
             },
         )
@@ -103,7 +103,7 @@ class TestScanAndCli(unittest.TestCase):
     def test_scan_filters_and_formats(self):
         arp_data = {
             "192.168.1.0": "AA:AA:AA:AA:AA:00",     # network addr -> excluded
-            "192.168.1.1": "08:63:32:61:FB:C3",     # active
+            "192.168.1.1": "04:AA:BB:11:22:33",     # active
             "192.168.1.20": "11:22:33:44:55:66",    # arp-cached
             "192.168.1.255": "AA:AA:AA:AA:AA:FF",   # broadcast -> excluded
             "224.0.0.22": "01:00:5E:00:00:16",      # multicast -> excluded
@@ -127,7 +127,7 @@ class TestScanAndCli(unittest.TestCase):
             [
                 {
                     "ip": "192.168.1.1",
-                    "mac": "08:63:32:61:FB:C3",
+                    "mac": "04:AA:BB:11:22:33",
                     "hostname": "host-192.168.1.1",
                     "status": "active",
                     "vendor": "Unknown",
@@ -137,18 +137,18 @@ class TestScanAndCli(unittest.TestCase):
         )
 
     def test_scan_includes_local_host_when_missing_from_arp(self):
-        arp_data = {"192.168.1.1": "08:63:32:61:FB:C3"}
+        arp_data = {"192.168.1.1": "04:AA:BB:11:22:33"}
         with (
             mock.patch.object(wifi_scanner, "probe_host", side_effect=lambda ip, *_args: str(ip) == "192.168.1.1"),
             mock.patch.object(wifi_scanner, "get_arp_table", return_value=arp_data),
             mock.patch.object(wifi_scanner, "get_local_ip", return_value="192.168.1.5"),
-            mock.patch.object(wifi_scanner, "get_local_mac", return_value="4C:23:38:AD:81:91"),
+            mock.patch.object(wifi_scanner, "get_local_mac", return_value="04:CC:DD:22:33:44"),
             mock.patch.object(wifi_scanner, "get_hostname", side_effect=lambda ip: f"host-{ip}"),
         ):
             devices = wifi_scanner.scan("192.168.1.0/29", workers=4, quiet=True)
 
         self.assertEqual([d["ip"] for d in devices], ["192.168.1.1", "192.168.1.5"])
-        self.assertEqual(devices[1]["mac"], "4C:23:38:AD:81:91")
+        self.assertEqual(devices[1]["mac"], "04:CC:DD:22:33:44")
         self.assertEqual(devices[1]["status"], "active")
 
     def test_scan_large_subnet_guard(self):
@@ -159,7 +159,7 @@ class TestScanAndCli(unittest.TestCase):
         mock_devices = [
             {
                 "ip": "192.168.1.1",
-                "mac": "08:63:32:61:FB:C3",
+                "mac": "04:AA:BB:11:22:33",
                 "hostname": "router.local",
                 "status": "active",
             }
@@ -180,7 +180,7 @@ class TestScanAndCli(unittest.TestCase):
 
 class TestDraft2SecurityIntelligence(unittest.TestCase):
     def test_randomized_mac_detection(self):
-        self.assertFalse(wifi_scanner.is_randomized_mac("08:63:32:61:FB:C3"))
+        self.assertFalse(wifi_scanner.is_randomized_mac("04:AA:BB:11:22:33"))
         self.assertFalse(wifi_scanner.is_randomized_mac("B8:27:EB:11:22:33"))
         self.assertTrue(wifi_scanner.is_randomized_mac("E2:B8:C9:4B:E3:4F"))
         self.assertTrue(wifi_scanner.is_randomized_mac("0A:AE:F4:92:48:75"))
@@ -191,11 +191,11 @@ class TestDraft2SecurityIntelligence(unittest.TestCase):
         self.assertEqual(wifi_scanner.lookup_mac_vendor("B8:27:EB:01:02:03"), "Raspberry Pi")
         self.assertEqual(wifi_scanner.lookup_mac_vendor("50-C7-BF-AA-BB-CC"), "TP-Link")
         self.assertEqual(wifi_scanner.lookup_mac_vendor("E2:B8:C9:4B:E3:4F"), "Private / Randomized")
-        self.assertEqual(wifi_scanner.lookup_mac_vendor("08:63:32:61:FB:C3"), "Unknown")
+        self.assertEqual(wifi_scanner.lookup_mac_vendor("04:AA:BB:11:22:33"), "Unknown")
 
     def test_analyze_arp_integrity(self):
         clean_devices = [
-            {"ip": "192.168.1.1", "mac": "08:63:32:61:FB:C3"},
+            {"ip": "192.168.1.1", "mac": "04:AA:BB:11:22:33"},
             {"ip": "192.168.1.5", "mac": "E2:B8:C9:4B:E3:4F"},
         ]
         res_clean = wifi_scanner.analyze_arp_integrity(clean_devices)
@@ -203,14 +203,14 @@ class TestDraft2SecurityIntelligence(unittest.TestCase):
         self.assertEqual(res_clean["duplicate_macs"], [])
 
         spoof_devices = [
-            {"ip": "192.168.1.1", "mac": "08:63:32:61:FB:C3"},
-            {"ip": "192.168.1.50", "mac": "08:63:32:61:FB:C3"},
+            {"ip": "192.168.1.1", "mac": "04:AA:BB:11:22:33"},
+            {"ip": "192.168.1.50", "mac": "04:AA:BB:11:22:33"},
         ]
         res_warn = wifi_scanner.analyze_arp_integrity(spoof_devices)
         self.assertEqual(res_warn["status"], "warning")
         self.assertEqual(
             res_warn["duplicate_macs"],
-            [{"mac": "08:63:32:61:FB:C3", "ips": ["192.168.1.1", "192.168.1.50"]}],
+            [{"mac": "04:AA:BB:11:22:33", "ips": ["192.168.1.1", "192.168.1.50"]}],
         )
 
 
@@ -218,7 +218,7 @@ class TestDraft3Baseline(unittest.TestCase):
     def test_save_and_load_baseline(self):
         devices = [
             {"ip": "192.168.1.10", "mac": "aa-bb-cc-dd-ee-10", "hostname": "laptop"},
-            {"ip": "192.168.1.1", "mac": "08:63:32:61:fb:c3", "hostname": "router.local"},
+            {"ip": "192.168.1.1", "mac": "04:aa:bb:11:22:33", "hostname": "router.local"},
         ]
         with tempfile.TemporaryDirectory() as tmpdir:
             path = os.path.join(tmpdir, "nested", "baseline.json")
@@ -251,13 +251,13 @@ class TestDraft3Baseline(unittest.TestCase):
             "version": 1,
             "network": "192.168.1.0/24",
             "devices": [
-                {"ip": "192.168.1.1", "mac": "08:63:32:61:FB:C3", "hostname": "router"},
+                {"ip": "192.168.1.1", "mac": "04:AA:BB:11:22:33", "hostname": "router"},
                 {"ip": "192.168.1.20", "mac": "11:22:33:44:55:66", "hostname": "nas"},
                 {"ip": "192.168.1.30", "mac": "AA:BB:CC:DD:EE:30", "hostname": "printer"},
             ],
         }
         current = [
-            {"ip": "192.168.1.1", "mac": "08:63:32:61:FB:C3", "hostname": "router", "status": "active"},
+            {"ip": "192.168.1.1", "mac": "04:AA:BB:11:22:33", "hostname": "router", "status": "active"},
             {"ip": "192.168.1.20", "mac": "DE:AD:BE:EF:00:01", "hostname": "nas", "status": "active"},
             {"ip": "192.168.1.99", "mac": "E2:B8:C9:4B:E3:99", "hostname": "Unknown", "status": "active"},
         ]
@@ -280,7 +280,7 @@ class TestDraft3Baseline(unittest.TestCase):
 
         clean_report = wifi_scanner.compare_baseline(
             [
-                {"ip": "192.168.1.1", "mac": "08:63:32:61:FB:C3", "hostname": "router", "status": "active"},
+                {"ip": "192.168.1.1", "mac": "04:AA:BB:11:22:33", "hostname": "router", "status": "active"},
                 {"ip": "192.168.1.20", "mac": "11:22:33:44:55:66", "hostname": "nas", "status": "active"},
                 {"ip": "192.168.1.30", "mac": "AA:BB:CC:DD:EE:30", "hostname": "printer", "status": "active"},
             ],
@@ -289,7 +289,7 @@ class TestDraft3Baseline(unittest.TestCase):
         self.assertEqual(clean_report["status"], "clean")
 
         degraded_report = wifi_scanner.compare_baseline(
-            [{"ip": "192.168.1.1", "mac": "08:63:32:61:FB:C3", "hostname": "router", "status": "active"}],
+            [{"ip": "192.168.1.1", "mac": "04:AA:BB:11:22:33", "hostname": "router", "status": "active"}],
             baseline,
         )
         self.assertEqual(degraded_report["status"], "degraded")
@@ -298,7 +298,7 @@ class TestDraft3Baseline(unittest.TestCase):
         trusted_scan = [
             {
                 "ip": "192.168.1.1",
-                "mac": "08:63:32:61:FB:C3",
+                "mac": "04:AA:BB:11:22:33",
                 "hostname": "router.local",
                 "status": "active",
                 "vendor": "Unknown",
@@ -316,7 +316,7 @@ class TestDraft3Baseline(unittest.TestCase):
         second_scan = [
             {
                 "ip": "192.168.1.1",
-                "mac": "08:63:32:61:FB:C3",
+                "mac": "04:AA:BB:11:22:33",
                 "hostname": "router.local",
                 "status": "active",
                 "vendor": "Unknown",
@@ -368,7 +368,7 @@ class TestDraft3Baseline(unittest.TestCase):
             table_out = wifi_scanner.format_table(report["devices"], baseline_report=report)
             self.assertIn("MAC_CHANGED", table_out)
             self.assertIn("MISSING", table_out)
-            self.assertIn("expected 08:63:32:61:FB:C3", table_out)
+            self.assertIn("expected 04:AA:BB:11:22:33", table_out)
 
             with open(out_json, encoding="utf-8") as f:
                 diff_rows = json.load(f)

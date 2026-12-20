@@ -53,16 +53,16 @@ def _icmp_frame(src_ip, dst_ip, icmp_type=8, code=0):
 def _dns_query_frame(domain="example.com"):
     qname = b"".join(bytes([len(p)]) + p.encode("ascii") for p in domain.split(".")) + b"\x00"
     dns_hdr = struct.pack("!HHHHHH", 0x1234, 0x0100, 1, 0, 0, 0)
-    return _udp_frame("192.168.1.5", 53000, "192.168.1.1", 53, dns_hdr + qname + struct.pack("!HH", 1, 1))
+    return _udp_frame("192.0.2.5", 53000, "192.0.2.1", 53, dns_hdr + qname + struct.pack("!HH", 1, 1))
 
 
 class TestWiresharkStep2Decoding(unittest.TestCase):
     def test_decode_arp_and_icmp(self):
-        arp = wire_tap.decode_packet(_arp_frame(1, b"\x08\x00\x27\x01\x02\x03", "192.168.1.5", "192.168.1.1"), ts_sec=100, seq=1)
+        arp = wire_tap.decode_packet(_arp_frame(1, b"\x08\x00\x27\x01\x02\x03", "192.0.2.5", "192.0.2.1"), ts_sec=100, seq=1)
         self.assertEqual(arp["protocol"], "ARP")
-        self.assertIn("Who has 192.168.1.1? Tell 192.168.1.5", arp["info"])
+        self.assertIn("Who has 192.0.2.1? Tell 192.0.2.5", arp["info"])
 
-        icmp = wire_tap.decode_packet(_icmp_frame("192.168.1.5", "192.168.1.1", icmp_type=8), ts_sec=101, seq=2)
+        icmp = wire_tap.decode_packet(_icmp_frame("192.0.2.5", "192.0.2.1", icmp_type=8), ts_sec=101, seq=2)
         self.assertEqual(icmp["protocol"], "ICMP")
         self.assertEqual(icmp["info"], "Echo (ping) request")
 
@@ -88,11 +88,11 @@ class TestWiresharkStep2Decoding(unittest.TestCase):
 class TestWiresharkStep3StreamsAndAlerts(unittest.TestCase):
     def test_ftp_cleartext_alerts_and_tcp_stream_stitching(self):
         frames = [
-            _tcp_frame("192.168.1.5", 50001, "192.168.1.1", 21, b"USER admin\r\n", seq=1),
-            _tcp_frame("192.168.1.1", 21, "192.168.1.5", 50001, b"331 Password required\r\n", seq=2),
-            _tcp_frame("192.168.1.5", 50001, "192.168.1.1", 21, b"PASS supersecret\r\n", seq=3),
-            _tcp_frame("192.168.1.5", 50002, "192.168.1.1", 80, b"POST /login HTTP/1.1\r\n\r\nuser=a&password=xyz", seq=4),
-            _tcp_frame("192.168.1.5", 50003, "192.168.1.1", 80, b"GET /health HTTP/1.1\r\n\r\n", seq=5),
+            _tcp_frame("192.0.2.5", 50001, "192.0.2.1", 21, b"USER admin\r\n", seq=1),
+            _tcp_frame("192.0.2.1", 21, "192.0.2.5", 50001, b"331 Password required\r\n", seq=2),
+            _tcp_frame("192.0.2.5", 50001, "192.0.2.1", 21, b"PASS supersecret\r\n", seq=3),
+            _tcp_frame("192.0.2.5", 50002, "192.0.2.1", 80, b"POST /login HTTP/1.1\r\n\r\nuser=a&password=xyz", seq=4),
+            _tcp_frame("192.0.2.5", 50003, "192.0.2.1", 80, b"GET /health HTTP/1.1\r\n\r\n", seq=5),
         ]
         decoded = [wire_tap.decode_packet(f, ts_sec=1000 + i, seq=i + 1) for i, f in enumerate(frames)]
         self.assertTrue(decoded[0]["alert"])
@@ -114,7 +114,7 @@ class TestWiresharkStep4PcapIO(unittest.TestCase):
     def test_pcap_round_trip_and_big_endian_and_errors(self):
         raw_frames = [
             (1700000001, 123, len(_dns_query_frame()), _dns_query_frame("example.com")),
-            (1700000002, 456, len(_tcp_frame("192.168.1.5", 50100, "192.168.1.1", 21, b"PASS lab\r\n")), _tcp_frame("192.168.1.5", 50100, "192.168.1.1", 21, b"PASS lab\r\n")),
+            (1700000002, 456, len(_tcp_frame("192.0.2.5", 50100, "192.0.2.1", 21, b"PASS lab\r\n")), _tcp_frame("192.0.2.5", 50100, "192.0.2.1", 21, b"PASS lab\r\n")),
         ]
         pcap_le = wire_tap.write_pcap_bytes(raw_frames)
         parsed = wire_tap.parse_pcap_bytes(pcap_le)
@@ -138,7 +138,7 @@ class TestWiresharkStep4PcapIO(unittest.TestCase):
     def test_wire_tap_counter_import_filter_export_clear(self):
         frames = [
             (1700000010, 0, len(_dns_query_frame("a.test")), _dns_query_frame("a.test")),
-            (1700000011, 0, len(_tcp_frame("192.168.1.5", 51000, "192.168.1.1", 21, b"PASS secret\r\n")), _tcp_frame("192.168.1.5", 51000, "192.168.1.1", 21, b"PASS secret\r\n")),
+            (1700000011, 0, len(_tcp_frame("192.0.2.5", 51000, "192.0.2.1", 21, b"PASS secret\r\n")), _tcp_frame("192.0.2.5", 51000, "192.0.2.1", 21, b"PASS secret\r\n")),
         ]
         blob = wire_tap.write_pcap_bytes(frames)
         counter = wire_tap.WireTapCounter()

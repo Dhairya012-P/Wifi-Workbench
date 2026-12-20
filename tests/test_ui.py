@@ -79,7 +79,7 @@ class TestWebUI(unittest.TestCase):
 
     def test_async_scan_and_polling(self):
         fake_devices = [
-            {"ip": "192.168.1.1", "mac": "08:63:32:61:FB:C3", "hostname": "gw.local", "status": "active"},
+            {"ip": "192.168.1.1", "mac": "04:AA:BB:11:22:33", "hostname": "gw.local", "status": "active"},
         ]
 
         def fake_scan(*args, **kwargs):
@@ -109,7 +109,7 @@ class TestWebUI(unittest.TestCase):
 
     def test_sync_scan_mode(self):
         fake_devices = [
-            {"ip": "192.168.1.1", "mac": "08:63:32:61:FB:C3", "hostname": "gw.local", "status": "active"},
+            {"ip": "192.168.1.1", "mac": "04:AA:BB:11:22:33", "hostname": "gw.local", "status": "active"},
         ]
         with mock.patch.object(web_ui.wifi_scanner, "scan", return_value=fake_devices):
             status, body = self._request("/api/scan?sync=1", method="POST", body={"target": "192.168.1.0/30"})
@@ -166,7 +166,7 @@ class TestWebUI(unittest.TestCase):
         self.assertEqual(s_bad, 400)
 
         trusted = [
-            {"ip": "192.168.1.1", "mac": "08:63:32:61:FB:C3", "hostname": "gw.local", "status": "active"},
+            {"ip": "192.168.1.1", "mac": "04:AA:BB:11:22:33", "hostname": "gw.local", "status": "active"},
             {"ip": "192.168.1.2", "mac": "B8:27:EB:11:22:33", "hostname": "pi.local", "status": "active"},
             {"ip": "192.168.1.3", "mac": "50:C7:BF:AA:BB:CC", "hostname": "ap.local", "status": "active"},
         ]
@@ -188,7 +188,7 @@ class TestWebUI(unittest.TestCase):
 
         # Scan with 1 TRUSTED (.1), 1 MAC_CHANGED (.2), 1 NEW (.4), 1 MISSING (.3)
         changed_scan = [
-            {"ip": "192.168.1.1", "mac": "08:63:32:61:FB:C3", "hostname": "gw.local", "status": "active"},
+            {"ip": "192.168.1.1", "mac": "04:AA:BB:11:22:33", "hostname": "gw.local", "status": "active"},
             {"ip": "192.168.1.2", "mac": "DE:AD:BE:EF:00:02", "hostname": "pi.local", "status": "active"},
             {"ip": "192.168.1.4", "mac": "E2:B8:C9:4B:E3:4F", "hostname": "Unknown", "status": "active"},
         ]
@@ -367,7 +367,7 @@ class TestDesktopUIHelpers(unittest.TestCase):
                 app.devices = [
                     {
                         "ip": "192.168.1.1",
-                        "mac": "08:63:32:61:FB:C3",
+                        "mac": "04:AA:BB:11:22:33",
                         "hostname": "gw.local",
                         "status": "active",
                         "vendor": "Unknown",
