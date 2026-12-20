@@ -911,6 +911,51 @@
     .stream-server { background: rgba(143, 160, 191, 0.14); border-left: 3px solid #8FA0BF; }
     .stream-alert { background: rgba(184, 58, 45, 0.28); border-left: 3px solid var(--crimson); }
 
+    /* Compact Audit Logs Card */
+    .logs-card {
+      display: none;
+      padding: 18px;
+      font-family: var(--mono);
+    }
+    .logs-card.open { display: block; }
+    .logs-table-wrap {
+      max-height: 360px;
+      overflow-y: auto;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.5);
+    }
+    .log-head, .log-row {
+      display: grid;
+      grid-template-columns: 155px 78px 155px 1fr;
+      gap: 10px;
+      align-items: center;
+      padding: 8px 12px;
+      font-size: 0.72rem;
+    }
+    .log-head {
+      position: sticky;
+      top: 0;
+      background: var(--navy);
+      color: var(--ivory);
+      font-size: 0.64rem;
+      letter-spacing: 0.08em;
+      z-index: 2;
+    }
+    .log-row {
+      border-bottom: 1px solid rgba(33, 40, 66, 0.07);
+    }
+    .log-lvl {
+      font-size: 0.62rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      text-align: center;
+      width: fit-content;
+    }
+    .log-info { background: rgba(33, 40, 66, 0.12); color: var(--ink); }
+    .log-warning { background: rgba(154, 114, 37, 0.18); color: #6E4E12; }
+    .log-alert, .log-error { background: var(--crimson); color: var(--on-crimson); }
+
     /* Right Column Stack: Radar + Docked Inspector */
     .right-stack {
       display: flex;
@@ -1253,6 +1298,7 @@
             <button class="mode-tab" data-filter="alerts" type="button">ALERTS</button>
             <button class="mode-tab" data-filter="missing" type="button">MISSING</button>
             <button id="wireTabBtn" class="mode-tab" data-filter="wire" type="button">WIRE TAP</button>
+            <button id="logsTabBtn" class="mode-tab" data-filter="logs" type="button">LOGS</button>
           </div>
         </div>
       </div>
@@ -1350,6 +1396,32 @@
                 </div>
               </div>
               <div id="wireDetailBody"></div>
+            </div>
+          </div>
+
+          <div id="logsCard" class="logs-card">
+            <div class="wire-filter-row" style="margin-bottom:12px;">
+              <select id="logsLevelFilter" class="wire-filter-select" title="Log Level">
+                <option value="ALL">ALL LEVELS</option>
+                <option value="INFO">INFO</option>
+                <option value="WARNING">WARNING</option>
+                <option value="ALERT">ALERT</option>
+                <option value="ERROR">ERROR</option>
+              </select>
+              <input id="logsSearchInput" class="wire-filter-input" type="text" placeholder="Filter events or messages..." />
+              <button id="logsRefreshBtn" class="insp-btn insp-btn-primary" type="button">Refresh</button>
+              <button id="logsClearBtn" class="insp-btn" type="button">Clear Logs</button>
+            </div>
+            <div class="logs-table-wrap">
+              <div class="log-head">
+                <span>TIMESTAMP (UTC)</span>
+                <span>LEVEL</span>
+                <span>EVENT</span>
+                <span>MESSAGE</span>
+              </div>
+              <div id="logsBody">
+                <div class="empty-state" style="padding:28px 12px;">No audit events recorded yet.</div>
+              </div>
             </div>
           </div>
         </div>
@@ -1465,6 +1537,13 @@
       wireDetailBody: document.getElementById("wireDetailBody"),
       wireStreamBtn: document.getElementById("wireStreamBtn"),
       wireDetailClose: document.getElementById("wireDetailClose"),
+      logsTabBtn: document.getElementById("logsTabBtn"),
+      logsCard: document.getElementById("logsCard"),
+      logsLevelFilter: document.getElementById("logsLevelFilter"),
+      logsSearchInput: document.getElementById("logsSearchInput"),
+      logsRefreshBtn: document.getElementById("logsRefreshBtn"),
+      logsClearBtn: document.getElementById("logsClearBtn"),
+      logsBody: document.getElementById("logsBody"),
     };
 
     function ipToNum(ip) {
@@ -2208,13 +2287,24 @@
         if (tab.dataset.filter === "wire") {
           el.ledgerHead.style.display = "none";
           el.ledgerBody.style.display = "none";
+          el.logsCard.classList.remove("open");
           el.wireCard.classList.add("open");
           closeInspector();
           loadWireInterfaces();
           refreshWireStatus();
           return;
         }
+        if (tab.dataset.filter === "logs") {
+          el.ledgerHead.style.display = "none";
+          el.ledgerBody.style.display = "none";
+          el.wireCard.classList.remove("open");
+          el.logsCard.classList.add("open");
+          closeInspector();
+          loadAuditLogs();
+          return;
+        }
         el.wireCard.classList.remove("open");
+        el.logsCard.classList.remove("open");
         el.ledgerHead.style.display = "";
         el.ledgerBody.style.display = "";
         state.filterStatus = tab.dataset.filter;
@@ -2401,6 +2491,50 @@
 
     el.wireExportBtn.addEventListener("click", () => {
       window.location.href = "/api/wire/pcap/export";
+    });
+
+    async function loadAuditLogs() {
+      try {
+        const params = new URLSearchParams({
+          limit: "150",
+          level: el.logsLevelFilter.value || "ALL",
+          q: el.logsSearchInput.value.trim(),
+        });
+        const res = await fetch(`/api/logs?${params.toString()}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const events = data.events || [];
+        if (!events.length) {
+          el.logsBody.innerHTML = `<div class="empty-state" style="padding:28px 12px;">No matching audit events.</div>`;
+          return;
+        }
+        el.logsBody.innerHTML = events.map((ev) => {
+          const lvl = (ev.level || "INFO").toUpperCase();
+          const cls = `log-lvl log-${lvl.toLowerCase()}`;
+          return `
+            <div class="log-row">
+              <span>${escapeHtml(ev.ts || "")}</span>
+              <span class="${cls}">${escapeHtml(lvl)}</span>
+              <span class="wire-info-cell" title="${escapeHtml(ev.event || "")}">${escapeHtml(ev.event || "")}</span>
+              <span class="wire-info-cell" title="${escapeHtml(ev.message || "")}">${escapeHtml(ev.message || "")}</span>
+            </div>
+          `;
+        }).join("");
+      } catch (_) {}
+    }
+
+    el.logsLevelFilter.addEventListener("change", loadAuditLogs);
+    el.logsSearchInput.addEventListener("input", loadAuditLogs);
+    el.logsRefreshBtn.addEventListener("click", loadAuditLogs);
+    el.logsClearBtn.addEventListener("click", async () => {
+      try {
+        const res = await fetch("/api/logs/clear", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: "{}",
+        });
+        if (res.ok) await loadAuditLogs();
+      } catch (_) {}
     });
 
     el.wireClearBtn.addEventListener("click", async () => {

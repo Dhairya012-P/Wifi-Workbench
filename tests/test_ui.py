@@ -21,13 +21,17 @@ class TestWebUI(unittest.TestCase):
     def setUp(self):
         self.tmpdir = tempfile.TemporaryDirectory()
         self.baseline_path = os.path.join(self.tmpdir.name, "baseline.json")
-        self.server = web_ui.create_server("127.0.0.1", 0, baseline_path=self.baseline_path)
+        self.log_path = os.path.join(self.tmpdir.name, "audit.jsonl")
+        self.server = web_ui.create_server(
+            "127.0.0.1", 0, baseline_path=self.baseline_path, log_path=self.log_path
+        )
         self.port = self.server.server_address[1]
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
         self.base_url = f"http://127.0.0.1:{self.port}"
 
     def tearDown(self):
+        self.server.audit_logger.close()
         self.server.shutdown()
         self.server.server_close()
         self.tmpdir.cleanup()

@@ -8,7 +8,7 @@
   <img src="https://img.shields.io/badge/PYTHON-3.8%2B-000000?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.8+" />
   <img src="https://img.shields.io/badge/DEPENDENCIES-ZERO-000000?style=for-the-badge" alt="Zero Dependencies" />
   <img src="https://img.shields.io/badge/RELEASE-V0.2.0--WORKBENCH-000000?style=for-the-badge&logo=wireshark&logoColor=white" alt="v0.2.0-workbench" />
-  <img src="https://img.shields.io/badge/TESTS-44%20PASSING-000000?style=for-the-badge" alt="44 Tests Passing" />
+  <img src="https://img.shields.io/badge/TESTS-48%20PASSING-000000?style=for-the-badge" alt="48 Tests Passing" />
   <img src="https://img.shields.io/badge/LICENSE-MIT-000000?style=for-the-badge" alt="MIT License" />
   <a href="https://github.com/Dhairya012-P/Wifi-Workbench/actions/workflows/ci.yml">
     <img src="https://img.shields.io/badge/CI-GITHUB%20ACTIONS-000000?style=for-the-badge&logo=githubactions&logoColor=white" alt="CI" />
@@ -190,6 +190,7 @@ python wifi_scanner.py --ports 192.168.1.1 # Ports + Banners + Exposure Rating
 - `GET /api/wire/interfaces` · `GET /api/wire/status` · `POST /api/wire/start` · `POST /api/wire/stop` · `POST /api/wire/clear` *(Wireshark Step 1)*
 - `GET /api/wire/packets?limit=250&protocol=&q=&alerts=0` · `GET /api/wire/streams` · `GET /api/wire/stream?key=...` *(Wireshark Steps 2–3)*
 - `POST /api/wire/pcap/import` · `GET /api/wire/pcap/export` *(Wireshark Step 4)*
+- `GET /api/logs?limit=100&level=&q=` · `POST /api/logs/clear` *(Rotating Audit Logs)*
 
 </details>
 
@@ -202,7 +203,7 @@ python wifi_scanner.py --ports 192.168.1.1 # Ports + Banners + Exposure Rating
 - **Switched Wi-Fi Visibility:** Unprivileged adapters see broadcast/multicast (`ARP`, `mDNS`) and traffic involving *your* machine — not private peer-to-peer traffic between two other hosts without port mirroring (SPAN) or monitor mode.
 - **AP / Client Isolation:** Campus/public Wi-Fi routers often drop peer-to-peer probes at Layer 2.
 - **TCP Connect (`-sT`) Footprint:** `socket.connect_ex()` needs zero admin rights but completes full 3-way handshakes on open ports (unlike half-open `-sS` SYN scans).
-- **Guardrails:** Hard `4096`-host cap unless `--force` is passed; `2000`-packet ring buffer & `12 MB` `.pcap` import cap; zero brute-forcing or exploit payloads; strictly for owned/authorized networks and learning.
+- **Guardrails & Hardening:** Hard `4096`-host cap unless `--force` is passed; `2000`-packet ring buffer & `12 MB` `.pcap` import cap; Origin/Host CSRF guard on `POST`/`DELETE`, strict `Content-Security-Policy` & security headers, `.pcap` filename traversal sanitization, DNS timeout lock, rotating JSONL audit logs (`logs/workbench.jsonl`, gitignored, never records raw passwords); zero brute-forcing or exploit payloads; strictly for owned/authorized networks and learning.
 
 ---
 
@@ -226,7 +227,8 @@ Wifi-Workbench/
 │   └── workflows/ci.yml                   # Cross-platform CI (Ubuntu / Windows / macOS)
 ├── wifi_scanner.py                        # Core LAN engine + Zenmap Steps 1–3 (--ports)
 ├── wire_tap.py                            # Wireshark Steps 1–4 (ctypes + decoder + streams + pcap)
-├── web_ui.py                              # Built-in HTTP server + /api/ports & /api/wire/*
+├── audit_log.py                           # Rotating JSONL audit logger (logs/workbench.jsonl)
+├── web_ui.py                              # Built-in HTTP server + CSRF/CSP + /api/*
 ├── desktop_ui.py                          # Native Tkinter GUI
 ├── static/index.html                      # Zero-CDN Celestial Web Dashboard frontend
 ├── docs/
@@ -234,7 +236,7 @@ Wifi-Workbench/
 │   ├── Universal_Network_Scanner_Technical_Note.pdf
 │   └── wire-tap-step1.png                 # Historical Step 1 capture preview
 ├── assets/                                # Banner & fresh RFC 5737 demo UI screenshots
-├── tests/                                 # 44 automated unit tests (unittest)
+├── tests/                                 # 48 automated unit tests (unittest)
 ├── WORKBENCH_DIARY.txt                    # Engineering log
 ├── CHANGELOG.md                           # Version & step history
 ├── CONTRIBUTING.md                        # Ground rules for incremental steps
@@ -243,7 +245,7 @@ Wifi-Workbench/
 ```
 
 ```bash
-# Run all 44 automated unit tests
+# Run all 48 automated unit tests
 python -m unittest discover -s tests -v
 ```
 

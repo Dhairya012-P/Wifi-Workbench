@@ -2,6 +2,12 @@
 
 All releases and incremental milestones of **Wi-Fi Workbench** are tracked here.
 
+## [Unreleased] — Audit Logging & Security Hardening
+- Added pure-stdlib rotating JSONL audit logger (`audit_log.py` → `logs/workbench.jsonl`, `2 MB × 3` backups, gitignored) recording server lifecycle, scans, baseline changes/drift, ARP spoof alerts, port audits, Wire Tap actions, and blocked CSRF requests (never raw passwords).
+- Added compact **`LOGS`** tab (`GET /api/logs`, `POST /api/logs/clear`) in the Web Dashboard.
+- Added Origin/Host CSRF guard (`403`) on `POST`/`DELETE`, strict HTTP security headers (`Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`), `.pcap` filename sanitization, non-loopback bind warning, and `_DNS_TIMEOUT_LOCK` in `wifi_scanner.py`.
+- Added `tests/test_security_and_logs.py` and isolated UI test logs to temp directories (**48 passing tests**).
+
 ## [v0.2.0-workbench] — Zenmap Steps 1–3, Wireshark Steps 1–4 & Celestial UI
 - **Zenmap Baby Step 2 — Lightweight Service Banners (`-sV` light):**
   - Reuses the already-open TCP socket right after `connect_ex()` succeeds (latency measured first).

@@ -24,6 +24,7 @@ import re
 import socket
 import subprocess
 import sys
+import threading
 import time
 import uuid
 
@@ -32,6 +33,7 @@ IS_LINUX = platform.system().lower() == "linux"
 IS_MAC = platform.system().lower() == "darwin"
 
 MAX_HOSTS_DEFAULT = 4096
+_DNS_TIMEOUT_LOCK = threading.Lock()
 IGNORED_MACS = {"00:00:00:00:00:00", "FF:FF:FF:FF:FF:FF"}
 DEFAULT_TCP_PORTS = (80, 443, 445, 22)
 DEFAULT_INSPECT_PORTS = (21, 22, 23, 80, 443, 445, 3389, 8080)
@@ -986,22 +988,23 @@ def scan(
                 arp[local_ip] = local_mac
                 responsive.add(local_ip)
 
-    # 3) Resolve hostnames safely (set default timeout once, restore afterward)
+    # 3) Resolve hostnames safely (serialized default timeout mutation)
     names = {}
     total_arp = len(arp)
     _emit_progress(progress_callback, "dns", 0, total_arp)
-    prev_timeout = socket.getdefaulttimeout()
-    socket.setdefaulttimeout(max(0.5, timeout))
-    try:
-        resolved = 0
-        with concurrent.futures.ThreadPoolExecutor(max_workers=min(32, max(1, total_arp))) as pool:
-            futs = {pool.submit(get_hostname, ip): ip for ip in arp}
-            for fut in concurrent.futures.as_completed(futs):
-                names[futs[fut]] = fut.result()
-                resolved += 1
-                _emit_progress(progress_callback, "dns", resolved, total_arp)
-    finally:
-        socket.setdefaulttimeout(prev_timeout)
+    with _DNS_TIMEOUT_LOCK:
+        prev_timeout = socket.getdefaulttimeout()
+        socket.setdefaulttimeout(max(0.5, timeout))
+        try:
+            resolved = 0
+            with concurrent.futures.ThreadPoolExecutor(max_workers=min(32, max(1, total_arp))) as pool:
+                futs = {pool.submit(get_hostname, ip): ip for ip in arp}
+                for fut in concurrent.futures.as_completed(futs):
+                    names[futs[fut]] = fut.result()
+                    resolved += 1
+                    _emit_progress(progress_callback, "dns", resolved, total_arp)
+        finally:
+            socket.setdefaulttimeout(prev_timeout)
 
     devices = []
     for ip in sorted(arp, key=ipaddress.ip_address):
