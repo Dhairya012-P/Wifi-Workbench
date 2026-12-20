@@ -1,18 +1,29 @@
 # Changelog
 
-All incremental baby steps of **Wi-Fi Workbench** are tracked here.
+All releases and incremental milestones of **Wi-Fi Workbench** are tracked here.
+
+## [v0.2.0-workbench] — Zenmap Steps 1–3, Wireshark Steps 1–4 & Celestial UI
+- **Zenmap Baby Step 2 — Lightweight Service Banners (`-sV` light):**
+  - Reuses the already-open TCP socket right after `connect_ex()` succeeds (latency measured first).
+  - Passive `recv(512)` on greeting-first ports (`21` FTP, `22` SSH, `23` Telnet) with printable cleanup; sends minimal `HEAD / HTTP/1.0` on HTTP ports (`80`, `8080`) for status + `Server:` header; skips TLS/binary ports (`443`, `445`, `3389`).
+- **Zenmap Baby Step 3 — Exposure Rating (`CLEAN` / `REVIEW` / `FLAGGED`):**
+  - Added `rate_port_exposure()` and `summarize_exposure()` labeling cleartext `FTP`/`Telnet` as `FLAGGED`, `HTTP`/`SMB`/`RDP`/`HTTP-Alt` as `REVIEW`, and encrypted/standard open ports as `CLEAN`, with overall `RISK: ...` summaries across CLI table/`--json`/`--csv`, Web UI, and Tkinter GUI.
+- **Wireshark Baby Steps 2–4 (`wire_tap.py` + `web_ui.py` + UIs):**
+  - Pure-`struct` header decoder for `Ethernet / 802.1Q -> IPv4 / IPv6 -> TCP / UDP / DNS / ICMP / ARP` (with DNS compression loop guard & live filters).
+  - Payload text preview, canonical bidirectional `Follow TCP Stream` stitching, and masked cleartext credential alerts (`FTP USER/PASS`, `password=`, HTTP Basic Auth).
+  - Standard libpcap `.pcap` reader (LE/BE + nsec magic, bounds-checked, 12 MB cap) & Wireshark-compatible writer (`Open .pcap`, `Export .pcap`, `Clear`).
+- **Distinct Visual Identity (`#212842` · `#F0E7D5` · `#DFC28D` · `#B83A2D`):**
+  - Redesigned the Web Dashboard with a frosted glass pill top command bar, fullscreen procedural SVG Celestial Astrolabe topology, floating slim pill host table, and click-to-reveal Host Inspector.
+  - Updated README screenshots with crisp synthetic RFC 5737 (`192.0.2.0/24`) lab demo data.
+- **Testing & Reliability:**
+  - Added `tests/test_wire_tap.py`, `TestZenmapBabyStep2`, `TestZenmapBabyStep3`, and `/api/wire/*` endpoint tests (**44 passing tests**).
+  - Fixed shadowed duplicate test methods and stranded assertions in `tests/test_ui.py`; mocked `wire_tap` in `test_tk_smoke` and added `timeout-minutes: 8` to `.github/workflows/ci.yml`.
+  - Added `Content-Length` pre-check on `/api/wire/pcap/import` and clean `wire_counter.stop()` shutdown hooks.
 
 ## [v0.1.0-workbench] — Zenmap Step 1 & Wireshark Step 1
 - Forked cleanly from `Universal_Network_Scanner` (`v0.3-draft3`) so core LAN scanning stays stable while protocol internals are built step-by-step.
-- **Zenmap Baby Step 1 (`Check Ports` / `--ports IP`):**
-  - Added `inspect_host_ports()` and `_probe_single_port()` in `wifi_scanner.py` using pure-stdlib `socket.connect_ex()` across 8 high-signal ports (`21, 22, 23, 80, 443, 445, 3389, 8080`).
-  - Classifies each port as `OPEN` (3-way handshake), `CLOSED` (TCP `RST`), or `FILTERED` (timeout) with RTT latency (`ms`).
-  - Wired `POST /api/ports` and the `Check Ports` button into both the Web Dashboard and Tkinter Desktop GUI Host Inspectors.
-- **Wireshark Baby Step 1 (`WIRE TAP`):**
-  - Added `wire_tap.py` using pure-Python `ctypes` bindings to Npcap (`wpcap.dll` on Windows) / `libpcap` (Linux/macOS).
-  - Implements `list_capture_interfaces()` (`pcap_findalldevs`) and `WireTapCounter` (`pcap_open_live` + `pcap_next_ex` + `pcap_close`) for real-time packet and byte telemetry.
-  - Added `GET /api/wire/interfaces`, `GET /api/wire/status`, `POST /api/wire/start`, `POST /api/wire/stop`, and matching `WIRE TAP` tabs in Web & Desktop UIs.
-- **Docs & Verification:** Added `docs/TECHNICAL_NOTE.md`, `docs/Universal_Network_Scanner_Technical_Note.pdf`, `WORKBENCH_DIARY.txt`, and expanded automated unit tests to **32 passing tests**.
+- Added `inspect_host_ports()` / `--ports IP` (`OPEN` / `CLOSED` / `FILTERED` + RTT latency) and pure-Python `ctypes` → Npcap/libpcap interface picker & live packet counter.
+- Added `docs/TECHNICAL_NOTE.md`, `docs/Universal_Network_Scanner_Technical_Note.pdf`, `WORKBENCH_DIARY.txt`, and **32 passing tests**.
 
 ## Base Heritage (`v0.3-draft3` from Universal Network Scanner)
 - Real OS subnet mask detection, gateway inference, local interface MAC discovery (`YOU`), concurrent ICMP + TCP fallback sweep, ARP spoof check (`analyze_arp_integrity`), IEEE `0x02` randomized MAC detection, offline OUI lookup, and `baseline.json` Trusted Baseline diffing (`TRUSTED` / `NEW` / `MAC_CHANGED` / `MISSING`).

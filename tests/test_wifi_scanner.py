@@ -429,7 +429,8 @@ class TestZenmapBabyStep1(unittest.TestCase):
             report = wifi_scanner.inspect_host_ports("192.168.1.1", ports=(22, 23, 80), timeout=0.3)
 
         self.assertEqual(report["ip"], "192.168.1.1")
-        self.assertEqual(report["summary"], "1 OPEN / 3 CHECKED")
+        self.assertEqual(report["summary"], "1 OPEN / 3 CHECKED · RISK: CLEAN")
+        self.assertEqual(report["exposure"]["rating"], "CLEAN")
         by_port = {p["port"]: p for p in report["ports"]}
         self.assertEqual({k: v["state"] for k, v in by_port.items()}, {22: "OPEN", 23: "FILTERED", 80: "CLOSED"})
         self.assertEqual(by_port[22]["banner"], "SSH-2.0-OpenSSH_9.6")
@@ -557,8 +558,79 @@ class TestZenmapBabyStep2(unittest.TestCase):
                 rc = wifi_scanner.main(["--ports", "192.168.1.1", "--csv"])
         self.assertEqual(rc, 0)
         csv_out = buf.getvalue()
-        self.assertIn("port,service,state,latency_ms,banner", csv_out)
+        self.assertIn("port,service,state,risk,risk_note,latency_ms,banner", csv_out)
         self.assertIn("SSH-2.0-OpenSSH_9.6", csv_out)
+
+
+class TestZenmapBabyStep3(unittest.TestCase):
+    def test_rate_port_exposure_and_summary(self):
+        self.assertEqual(wifi_scanner.rate_port_exposure(21, "OPEN"), ("FLAGGED", "Cleartext FTP"))
+        self.assertEqual(wifi_scanner.rate_port_exposure(23, "OPEN"), ("FLAGGED", "Cleartext Telnet"))
+        self.assertEqual(wifi_scanner.rate_port_exposure(80, "OPEN"), ("REVIEW", "Unencrypted HTTP"))
+        self.assertEqual(wifi_scanner.rate_port_exposure(445, "OPEN"), ("REVIEW", "SMB file sharing"))
+        self.assertEqual(wifi_scanner.rate_port_exposure(443, "OPEN")[0], "CLEAN")
+        self.assertEqual(wifi_scanner.rate_port_exposure(21, "FILTERED"), ("NONE", ""))
+
+        clean_exp = wifi_scanner.summarize_exposure([
+            {"port": 22, "service": "SSH", "state": "OPEN", "risk": "CLEAN", "risk_note": "Encrypted"},
+            {"port": 21, "service": "FTP", "state": "FILTERED", "risk": "NONE", "risk_note": ""},
+        ])
+        self.assertEqual(clean_exp["rating"], "CLEAN")
+
+        review_exp = wifi_scanner.summarize_exposure([
+            {"port": 80, "service": "HTTP", "state": "OPEN", "risk": "REVIEW", "risk_note": "Unencrypted HTTP"},
+        ])
+        self.assertEqual(review_exp["rating"], "REVIEW")
+        self.assertEqual(review_exp["review_count"], 1)
+
+        flagged_exp = wifi_scanner.summarize_exposure([
+            {"port": 21, "service": "FTP", "state": "OPEN", "risk": "FLAGGED", "risk_note": "Cleartext FTP"},
+            {"port": 80, "service": "HTTP", "state": "OPEN", "risk": "REVIEW", "risk_note": "Unencrypted HTTP"},
+        ])
+        self.assertEqual(flagged_exp["rating"], "FLAGGED")
+        self.assertEqual(flagged_exp["flagged_count"], 1)
+        self.assertEqual(flagged_exp["review_count"], 1)
+        self.assertIn("21/FTP: Cleartext FTP", flagged_exp["reasons"])
+
+    def test_inspect_host_ports_includes_exposure_and_table_risk(self):
+        class FakeSocket:
+            def __init__(self):
+                self.port = None
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def settimeout(self, _t):
+                return None
+
+            def connect_ex(self, addr):
+                self.port = addr[1]
+                return 0 if self.port in (23, 80, 443) else errno.ECONNREFUSED
+
+            def sendall(self, _data):
+                return None
+
+            def recv(self, _size):
+                return b""
+
+        with mock.patch.object(socket, "socket", side_effect=lambda *a, **kw: FakeSocket()):
+            report = wifi_scanner.inspect_host_ports("192.168.1.1", ports=(21, 23, 80, 443), timeout=0.3)
+
+        self.assertEqual(report["exposure"]["rating"], "FLAGGED")
+        self.assertIn("RISK: FLAGGED", report["summary"])
+        by_port = {p["port"]: p for p in report["ports"]}
+        self.assertEqual(by_port[21]["risk"], "NONE")
+        self.assertEqual(by_port[23]["risk"], "FLAGGED")
+        self.assertEqual(by_port[80]["risk"], "REVIEW")
+        self.assertEqual(by_port[443]["risk"], "CLEAN")
+
+        table_out = wifi_scanner.format_port_report(report)
+        self.assertIn("RISK", table_out)
+        self.assertIn("FLAGGED", table_out)
+        self.assertIn("23/Telnet: Cleartext Telnet", table_out)
 
 
 if __name__ == "__main__":

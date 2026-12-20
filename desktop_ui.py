@@ -22,18 +22,19 @@ import wifi_scanner
 import wire_tap
 
 COLORS = {
-    "sage": "#4E6851",
-    "sage_deep": "#374B3A",
-    "sage_line": "#648067",
-    "sage_muted": "#B7C4B3",
-    "sand": "#DCC9A9",
-    "sand_sheet": "#E6D7BC",
-    "sand_line": "#B09D7C",
-    "ink": "#1B221C",
-    "ink_muted": "#4D574E",
+    "sage": "#212842",
+    "sage_deep": "#171C30",
+    "sage_line": "#384366",
+    "sage_muted": "#B6BFCF",
+    "sand": "#F0E7D5",
+    "sand_sheet": "#E6DAC1",
+    "sand_card": "#F6EFE0",
+    "sand_line": "#C4B69C",
+    "ink": "#212842",
+    "ink_muted": "#535A73",
     "crimson": "#B83A2D",
     "crimson_hover": "#9B2D22",
-    "on_crimson": "#F7EFE1",
+    "on_crimson": "#F0E7D5",
 }
 
 
@@ -99,9 +100,9 @@ class NetworkScannerApp:
 
     def __init__(self, root, baseline_path=None):
         self.root = root
-        self.root.title("Universal Network Scanner")
-        self.root.geometry("1120x680")
-        self.root.minsize(960, 580)
+        self.root.title("Wi-Fi Workbench")
+        self.root.geometry("1220x720")
+        self.root.minsize(1020, 620)
         self.root.configure(bg=COLORS["sand"])
 
         self.default_network = wifi_scanner.get_default_network()
@@ -148,15 +149,20 @@ class NetworkScannerApp:
         self._build_layout()
         self._bind_events()
         self._draw_radar()
+        self.root.protocol("WM_DELETE_WINDOW", self._on_close)
         self.root.after(100, self._poll_queue)
+
+    def _on_close(self):
+        self.wire_counter.stop()
+        self.root.destroy()
 
     def _configure_styles(self):
         style = ttk.Style(self.root)
         style.theme_use("clam")
         style.configure(
             "Ledger.Treeview",
-            background=COLORS["sand"],
-            fieldbackground=COLORS["sand"],
+            background=COLORS["sand_card"],
+            fieldbackground=COLORS["sand_card"],
             foreground=COLORS["ink"],
             rowheight=28,
             borderwidth=0,
@@ -164,8 +170,8 @@ class NetworkScannerApp:
         )
         style.configure(
             "Ledger.Treeview.Heading",
-            background=COLORS["sand_sheet"],
-            foreground=COLORS["ink_muted"],
+            background=COLORS["sage"],
+            foreground=COLORS["sand"],
             relief="flat",
             font=("Cascadia Code", 8, "bold"),
         )
@@ -183,31 +189,39 @@ class NetworkScannerApp:
         )
 
     def _build_layout(self):
-        self.root.grid_columnconfigure(0, weight=0, minsize=330)
-        self.root.grid_columnconfigure(1, weight=1)
-        self.root.grid_rowconfigure(0, weight=1)
+        self.root.grid_columnconfigure(0, weight=1)
+        self.root.grid_rowconfigure(5, weight=1)
 
-        # ================= LEFT INSTRUMENT SPINE (#4E6851) =================
-        self.spine = tk.Frame(self.root, bg=COLORS["sage"], padx=18, pady=18, width=330)
-        self.spine.grid(row=0, column=0, sticky="nsew")
-        self.spine.grid_propagate(False)
+        # ================= TOP COMMAND BAR (#212842) =================
+        topbar = tk.Frame(self.root, bg=COLORS["sage"], padx=20, pady=12)
+        topbar.grid(row=0, column=0, sticky="ew")
 
-        # Header
-        hdr = tk.Frame(self.spine, bg=COLORS["sage"])
-        hdr.pack(fill="x", pady=(0, 12))
-        hdr_left = tk.Frame(hdr, bg=COLORS["sage"])
-        hdr_left.pack(side="left", fill="x", expand=True)
+        brand = tk.Frame(topbar, bg=COLORS["sage"])
+        brand.pack(side="left")
         tk.Label(
-            hdr_left,
-            text="NET // INSTRUMENT",
+            brand,
+            text="WW",
+            bg=COLORS["sage_deep"],
+            fg=COLORS["sand"],
+            font=("Cascadia Code", 10, "bold"),
+            padx=9,
+            pady=6,
+            highlightbackground=COLORS["sage_line"],
+            highlightthickness=1,
+        ).pack(side="left", padx=(0, 10))
+        brand_txt = tk.Frame(brand, bg=COLORS["sage"])
+        brand_txt.pack(side="left")
+        tk.Label(
+            brand_txt,
+            text="WIFI // WORKBENCH",
             bg=COLORS["sage"],
             fg=COLORS["sage_muted"],
-            font=("Cascadia Code", 8),
+            font=("Cascadia Code", 7),
             anchor="w",
         ).pack(fill="x")
         tk.Label(
-            hdr_left,
-            text="Universal Network Scanner",
+            brand_txt,
+            text="Wi-Fi Workbench",
             bg=COLORS["sage"],
             fg=COLORS["sand"],
             font=("Segoe UI", 13, "bold"),
@@ -215,77 +229,37 @@ class NetworkScannerApp:
         ).pack(fill="x")
 
         self.state_badge = tk.Label(
-            hdr,
+            brand,
             text="READY",
             bg=COLORS["sage_deep"],
             fg=COLORS["sand"],
             font=("Cascadia Code", 8, "bold"),
-            padx=8,
+            padx=10,
             pady=3,
-        )
-        self.state_badge.pack(side="right", anchor="n")
-
-        tk.Frame(self.spine, bg=COLORS["sage_line"], height=1).pack(fill="x", pady=(0, 12))
-
-        # Radar Scope Well
-        scope_box = tk.Frame(
-            self.spine,
-            bg=COLORS["sage_deep"],
             highlightbackground=COLORS["sage_line"],
             highlightthickness=1,
-            padx=8,
-            pady=8,
         )
-        scope_box.pack(fill="x")
+        self.state_badge.pack(side="left", padx=(12, 0))
 
-        scope_top = tk.Frame(scope_box, bg=COLORS["sage_deep"])
-        scope_top.pack(fill="x", pady=(0, 4))
-        tk.Label(
-            scope_top,
-            text="TOPOLOGY SCOPE",
-            bg=COLORS["sage_deep"],
-            fg=COLORS["sage_muted"],
-            font=("Cascadia Code", 8),
-        ).pack(side="left")
-        tk.Label(
-            scope_top,
-            textvariable=self.scope_info_var,
-            bg=COLORS["sage_deep"],
-            fg=COLORS["sand"],
-            font=("Cascadia Code", 8),
-        ).pack(side="right")
+        deck = tk.Frame(topbar, bg=COLORS["sage"])
+        deck.pack(side="right")
 
-        self.radar_canvas = tk.Canvas(
-            scope_box,
-            width=270,
-            height=270,
-            bg=COLORS["sage_deep"],
-            highlightthickness=0,
-        )
-        self.radar_canvas.pack(anchor="center")
-
-        # Command Deck (bottom of spine)
-        deck = tk.Frame(self.spine, bg=COLORS["sage"])
-        deck.pack(side="bottom", fill="x", pady=(12, 0))
-        tk.Frame(deck, bg=COLORS["sage_line"], height=1).pack(fill="x", pady=(0, 10))
-
-        cidr_row = tk.Frame(deck, bg=COLORS["sage"])
-        cidr_row.pack(fill="x")
         self.cidr_entry = tk.Entry(
-            cidr_row,
+            deck,
             textvariable=self.target_var,
             bg=COLORS["sage_deep"],
             fg=COLORS["sand"],
             insertbackground=COLORS["sand"],
             relief="flat",
+            width=20,
             font=("Cascadia Code", 10),
             highlightbackground=COLORS["sage_line"],
             highlightthickness=1,
         )
-        self.cidr_entry.pack(side="left", fill="x", expand=True, ipady=6, padx=(0, 6))
+        self.cidr_entry.pack(side="left", ipady=5, padx=(0, 6))
 
         self.scan_btn = tk.Button(
-            cidr_row,
+            deck,
             text="SCAN",
             command=self.start_scan,
             bg=COLORS["crimson"],
@@ -295,16 +269,14 @@ class NetworkScannerApp:
             relief="flat",
             font=("Cascadia Code", 9, "bold"),
             padx=14,
-            pady=6,
+            pady=5,
             cursor="hand2",
         )
-        self.scan_btn.pack(side="right")
+        self.scan_btn.pack(side="left", padx=(0, 6))
 
-        base_row = tk.Frame(deck, bg=COLORS["sage"])
-        base_row.pack(fill="x", pady=(8, 0))
         self.trust_btn = tk.Button(
-            base_row,
-            text="TRUST CURRENT LAN",
+            deck,
+            text="TRUST LAN",
             command=self.trust_current_lan,
             state="disabled",
             bg=COLORS["sage_deep"],
@@ -315,13 +287,14 @@ class NetworkScannerApp:
             highlightbackground=COLORS["sage_line"],
             highlightthickness=1,
             font=("Cascadia Code", 8, "bold"),
+            padx=10,
             pady=5,
             cursor="hand2",
         )
-        self.trust_btn.pack(side="left", fill="x", expand=True, padx=(0, 6))
+        self.trust_btn.pack(side="left", padx=(0, 6))
 
         self.clear_baseline_btn = tk.Button(
-            base_row,
+            deck,
             text="CLEAR",
             command=self.clear_baseline,
             state="normal" if self.baseline_path.exists() else "disabled",
@@ -337,11 +310,11 @@ class NetworkScannerApp:
             pady=5,
             cursor="hand2",
         )
-        self.clear_baseline_btn.pack(side="right")
+        self.clear_baseline_btn.pack(side="left", padx=(0, 6))
 
         self.params_btn = tk.Button(
             deck,
-            text="Parameters & Export  ▾",
+            text="Options ▾",
             command=self._toggle_params,
             bg=COLORS["sage"],
             fg=COLORS["sand"],
@@ -351,30 +324,26 @@ class NetworkScannerApp:
             highlightbackground=COLORS["sage_line"],
             highlightthickness=1,
             font=("Cascadia Code", 8),
-            anchor="w",
-            padx=8,
+            padx=10,
             pady=5,
             cursor="hand2",
         )
-        self.params_btn.pack(fill="x", pady=(8, 0))
+        self.params_btn.pack(side="left")
 
+        # Accent divider under top command bar
+        tk.Frame(self.root, bg=COLORS["crimson"], height=3).grid(row=1, column=0, sticky="ew")
+
+        # Collapsible Horizontal Options Strip
         self.params_tray = tk.Frame(
-            deck,
+            self.root,
             bg=COLORS["sage_deep"],
-            highlightbackground=COLORS["sage_line"],
-            highlightthickness=1,
-            padx=10,
+            padx=20,
             pady=8,
         )
-
-        pgrid = tk.Frame(self.params_tray, bg=COLORS["sage_deep"])
-        pgrid.pack(fill="x")
-        tk.Label(pgrid, text="WORKERS", bg=COLORS["sage_deep"], fg=COLORS["sage_muted"], font=("Cascadia Code", 7)).grid(row=0, column=0, sticky="w")
-        tk.Label(pgrid, text="TIMEOUT (S)", bg=COLORS["sage_deep"], fg=COLORS["sage_muted"], font=("Cascadia Code", 7)).grid(row=0, column=1, sticky="w", padx=(8, 0))
-        tk.Entry(pgrid, textvariable=self.workers_var, width=10, bg=COLORS["sage"], fg=COLORS["sand"], relief="flat", font=("Cascadia Code", 9)).grid(row=1, column=0, sticky="ew", pady=(2, 6))
-        tk.Entry(pgrid, textvariable=self.timeout_var, width=10, bg=COLORS["sage"], fg=COLORS["sand"], relief="flat", font=("Cascadia Code", 9)).grid(row=1, column=1, sticky="ew", padx=(8, 0), pady=(2, 6))
-        pgrid.grid_columnconfigure(0, weight=1)
-        pgrid.grid_columnconfigure(1, weight=1)
+        tk.Label(self.params_tray, text="WORKERS", bg=COLORS["sage_deep"], fg=COLORS["sage_muted"], font=("Cascadia Code", 7)).pack(side="left", padx=(0, 4))
+        tk.Entry(self.params_tray, textvariable=self.workers_var, width=6, bg=COLORS["sage"], fg=COLORS["sand"], relief="flat", font=("Cascadia Code", 9)).pack(side="left", padx=(0, 12))
+        tk.Label(self.params_tray, text="TIMEOUT (S)", bg=COLORS["sage_deep"], fg=COLORS["sage_muted"], font=("Cascadia Code", 7)).pack(side="left", padx=(0, 4))
+        tk.Entry(self.params_tray, textvariable=self.timeout_var, width=6, bg=COLORS["sage"], fg=COLORS["sand"], relief="flat", font=("Cascadia Code", 9)).pack(side="left", padx=(0, 12))
 
         tk.Checkbutton(
             self.params_tray,
@@ -386,7 +355,7 @@ class NetworkScannerApp:
             activebackground=COLORS["sage_deep"],
             activeforeground=COLORS["sand"],
             font=("Segoe UI", 8),
-        ).pack(anchor="w")
+        ).pack(side="left", padx=(0, 10))
 
         tk.Checkbutton(
             self.params_tray,
@@ -398,65 +367,64 @@ class NetworkScannerApp:
             activebackground=COLORS["sage_deep"],
             activeforeground=COLORS["sand"],
             font=("Segoe UI", 8),
-        ).pack(anchor="w")
+        ).pack(side="left")
 
-        exp_row = tk.Frame(self.params_tray, bg=COLORS["sage_deep"])
-        exp_row.pack(fill="x", pady=(6, 0))
-        self.export_json_btn = tk.Button(
-            exp_row,
-            text="EXPORT JSON",
-            command=lambda: self._export("json"),
-            state="disabled",
-            bg=COLORS["sage"],
-            fg=COLORS["sand"],
-            relief="flat",
-            font=("Cascadia Code", 8),
-            pady=4,
-        )
-        self.export_json_btn.pack(side="left", fill="x", expand=True, padx=(0, 4))
         self.export_csv_btn = tk.Button(
-            exp_row,
+            self.params_tray,
             text="EXPORT CSV",
             command=lambda: self._export("csv"),
             state="disabled",
             bg=COLORS["sage"],
             fg=COLORS["sand"],
             relief="flat",
-            font=("Cascadia Code", 8),
-            pady=4,
+            font=("Cascadia Code", 8, "bold"),
+            padx=10,
+            pady=3,
         )
-        self.export_csv_btn.pack(side="right", fill="x", expand=True, padx=(4, 0))
+        self.export_csv_btn.pack(side="right", padx=(6, 0))
+        self.export_json_btn = tk.Button(
+            self.params_tray,
+            text="EXPORT JSON",
+            command=lambda: self._export("json"),
+            state="disabled",
+            bg=COLORS["sage"],
+            fg=COLORS["sand"],
+            relief="flat",
+            font=("Cascadia Code", 8, "bold"),
+            padx=10,
+            pady=3,
+        )
+        self.export_json_btn.pack(side="right")
 
-        # ================= RIGHT EDITORIAL CANVAS (#DCC9A9) =================
-        self.canvas = tk.Frame(self.root, bg=COLORS["sand"])
-        self.canvas.grid(row=0, column=1, sticky="nsew")
-        self.canvas.grid_rowconfigure(2, weight=1)
-        self.canvas.grid_columnconfigure(0, weight=1)
-
-        # Telemetry & Filter Strip
-        strip = tk.Frame(self.canvas, bg=COLORS["sand"], padx=20, pady=14)
-        strip.grid(row=0, column=0, sticky="ew")
+        # ================= KPI & FILTER RIBBON =================
+        strip = tk.Frame(
+            self.root,
+            bg=COLORS["sand_sheet"],
+            padx=20,
+            pady=8,
+        )
+        strip.grid(row=3, column=0, sticky="ew")
 
         tk.Label(
             strip,
             textvariable=self.telemetry_var,
-            bg=COLORS["sand"],
+            bg=COLORS["sand_sheet"],
             fg=COLORS["ink"],
-            font=("Cascadia Code", 9, "bold"),
+            font=("Cascadia Code", 8, "bold"),
         ).pack(side="left")
 
-        filt_box = tk.Frame(strip, bg=COLORS["sand"])
+        filt_box = tk.Frame(strip, bg=COLORS["sand_sheet"])
         filt_box.pack(side="right")
 
         self.search_entry = tk.Entry(
             filt_box,
             textvariable=self.search_var,
-            bg=COLORS["sand_sheet"],
+            bg=COLORS["sand_card"],
             fg=COLORS["ink"],
             insertbackground=COLORS["ink"],
             relief="flat",
             font=("Cascadia Code", 9),
-            width=16,
+            width=18,
             highlightbackground=COLORS["sand_line"],
             highlightthickness=1,
         )
@@ -476,10 +444,10 @@ class NetworkScannerApp:
                 variable=self.filter_var,
                 value=val,
                 command=self._on_mode_change,
-                bg=COLORS["sand"],
+                bg=COLORS["sand_sheet"],
                 fg=COLORS["ink"],
-                selectcolor=COLORS["sand_sheet"],
-                activebackground=COLORS["sand"],
+                selectcolor=COLORS["sage"],
+                activebackground=COLORS["sand_sheet"],
                 indicatoron=False,
                 relief="flat",
                 font=("Cascadia Code", 8, "bold"),
@@ -489,53 +457,128 @@ class NetworkScannerApp:
             ).pack(side="left", padx=2)
 
         self.progress = ttk.Progressbar(
-            self.canvas,
+            self.root,
             style="Scan.Horizontal.TProgressbar",
             mode="determinate",
             maximum=100,
             value=0,
         )
-        self.progress.grid(row=1, column=0, sticky="ew")
+        self.progress.grid(row=4, column=0, sticky="ew")
 
-        # Ledger Table
-        table_frame = tk.Frame(self.canvas, bg=COLORS["sand"], padx=20, pady=8)
-        table_frame.grid(row=2, column=0, sticky="nsew")
+        # ================= SPLIT COCKPIT WORKSPACE =================
+        cockpit = tk.Frame(self.root, bg=COLORS["sand"], padx=18, pady=14)
+        cockpit.grid(row=5, column=0, sticky="nsew")
+        cockpit.grid_columnconfigure(0, weight=3)
+        cockpit.grid_columnconfigure(1, weight=2, minsize=380)
+        cockpit.grid_rowconfigure(0, weight=1)
+
+        # LEFT PANE: Host Ledger / Wire Tap (frameless)
+        table_frame = tk.Frame(
+            cockpit,
+            bg=COLORS["sand_card"],
+            bd=0,
+            highlightthickness=0,
+        )
+        table_frame.grid(row=0, column=0, sticky="nsew", padx=(0, 14))
         table_frame.grid_rowconfigure(0, weight=1)
         table_frame.grid_columnconfigure(0, weight=1)
 
-        # Minimal Wire Tap Card (shown only when WIRE TAP tab is selected)
         self.wire_card = tk.Frame(
             table_frame,
-            bg=COLORS["sand_sheet"],
-            highlightbackground=COLORS["sand_line"],
-            highlightthickness=1,
-            padx=16,
-            pady=16,
+            bg=COLORS["sand_card"],
+            padx=14,
+            pady=14,
         )
-        wire_top = tk.Frame(self.wire_card, bg=COLORS["sand_sheet"])
-        wire_top.pack(fill="x", pady=(0, 12))
+        wire_top = tk.Frame(self.wire_card, bg=COLORS["sand_card"])
+        wire_top.pack(fill="x", pady=(0, 8))
         self.wire_iface_combo = ttk.Combobox(
-            wire_top, textvariable=self.wire_iface_var, state="readonly", width=42
+            wire_top, textvariable=self.wire_iface_var, state="readonly", width=34
         )
-        self.wire_iface_combo.pack(side="left", padx=(0, 8))
+        self.wire_iface_combo.pack(side="left", padx=(0, 6))
         self.wire_start_btn = tk.Button(
-            wire_top, text="Start Capture", command=self._wire_start,
-            bg=COLORS["sand"], fg=COLORS["ink"], relief="flat", font=("Cascadia Code", 8), padx=10, cursor="hand2"
+            wire_top, text="Start", command=self._wire_start,
+            bg=COLORS["sage"], fg=COLORS["sand"], relief="flat", font=("Cascadia Code", 8, "bold"), padx=10, pady=4, cursor="hand2"
         )
-        self.wire_start_btn.pack(side="left", padx=(0, 6))
+        self.wire_start_btn.pack(side="left", padx=(0, 4))
         self.wire_stop_btn = tk.Button(
             wire_top, text="Stop", command=self._wire_stop, state="disabled",
-            bg=COLORS["sand"], fg=COLORS["ink"], relief="flat", font=("Cascadia Code", 8), padx=10, cursor="hand2"
+            bg=COLORS["sand_sheet"], fg=COLORS["ink"], relief="flat", font=("Cascadia Code", 8, "bold"), padx=10, pady=4, cursor="hand2"
         )
-        self.wire_stop_btn.pack(side="left")
+        self.wire_stop_btn.pack(side="left", padx=(0, 6))
+        tk.Button(
+            wire_top, text="Open .pcap", command=self._wire_import_pcap,
+            bg=COLORS["sand_sheet"], fg=COLORS["ink"], relief="flat", font=("Cascadia Code", 8), padx=8, pady=4, cursor="hand2"
+        ).pack(side="left", padx=(0, 4))
+        tk.Button(
+            wire_top, text="Export .pcap", command=self._wire_export_pcap,
+            bg=COLORS["sand_sheet"], fg=COLORS["ink"], relief="flat", font=("Cascadia Code", 8), padx=8, pady=4, cursor="hand2"
+        ).pack(side="left", padx=(0, 4))
+        tk.Button(
+            wire_top, text="Clear", command=self._wire_clear,
+            bg=COLORS["sand_sheet"], fg=COLORS["ink"], relief="flat", font=("Cascadia Code", 8), padx=8, pady=4, cursor="hand2"
+        ).pack(side="left")
+
         tk.Label(
             self.wire_card,
             textvariable=self.wire_status_var,
-            bg=COLORS["sand_sheet"],
-            fg=COLORS["ink"],
-            font=("Cascadia Code", 11, "bold"),
+            bg=COLORS["sage"],
+            fg=COLORS["sand"],
+            font=("Cascadia Code", 9, "bold"),
             anchor="w",
-        ).pack(fill="x")
+            padx=12,
+            pady=8,
+        ).pack(fill="x", pady=(0, 8))
+
+        wire_cols = ("seq", "time", "proto", "src", "dst", "len", "info")
+        self.wire_tree = ttk.Treeview(
+            self.wire_card,
+            columns=wire_cols,
+            show="headings",
+            style="Ledger.Treeview",
+            height=9,
+            selectmode="browse",
+        )
+        for col, title, width in (
+            ("seq", "#", 42),
+            ("time", "TIME", 72),
+            ("proto", "PROTO", 62),
+            ("src", "SOURCE", 118),
+            ("dst", "DESTINATION", 118),
+            ("len", "LEN", 48),
+            ("info", "INFO", 240),
+        ):
+            self.wire_tree.heading(col, text=title)
+            self.wire_tree.column(col, width=width, anchor="w")
+        self.wire_tree.tag_configure("alert", foreground=COLORS["crimson"])
+        self.wire_tree.pack(fill="both", expand=True, pady=(0, 8))
+        self.wire_tree.bind("<<TreeviewSelect>>", self._on_wire_select)
+
+        wire_det_top = tk.Frame(self.wire_card, bg=COLORS["sand_card"])
+        wire_det_top.pack(fill="x", pady=(0, 4))
+        self.wire_stream_btn = tk.Button(
+            wire_det_top, text="Follow TCP Stream", command=self._wire_follow_stream, state="disabled",
+            bg=COLORS["sage"], fg=COLORS["sand"], relief="flat", font=("Cascadia Code", 8, "bold"), padx=10, pady=3, cursor="hand2"
+        )
+        self.wire_stream_btn.pack(side="right")
+        tk.Label(
+            wire_det_top, text="PAYLOAD / STREAM", bg=COLORS["sand_card"], fg=COLORS["ink_muted"], font=("Cascadia Code", 7, "bold")
+        ).pack(side="left")
+
+        self.wire_detail_text = tk.Text(
+            self.wire_card,
+            height=7,
+            bg=COLORS["sage_deep"],
+            fg=COLORS["sand"],
+            relief="flat",
+            font=("Cascadia Code", 8),
+            padx=10,
+            pady=8,
+            wrap="word",
+        )
+        self.wire_detail_text.pack(fill="x")
+        self.wire_detail_text.configure(state="disabled")
+        self.wire_packets_map = {}
+        self.wire_selected_stream = None
 
         cols = ("role", "ip", "mac", "status", "trust", "vendor", "hostname")
         self.tree = ttk.Treeview(
@@ -555,21 +598,21 @@ class NetworkScannerApp:
             "hostname": "HOSTNAME",
         }
         widths = {
-            "role": 50,
-            "ip": 122,
-            "mac": 144,
-            "status": 80,
-            "trust": 100,
-            "vendor": 125,
-            "hostname": 190,
+            "role": 48,
+            "ip": 115,
+            "mac": 136,
+            "status": 72,
+            "trust": 92,
+            "vendor": 112,
+            "hostname": 150,
         }
         for col in cols:
             self.tree.heading(col, text=headings[col], command=lambda c=col: self._sort_by(c))
             self.tree.column(col, width=widths[col], anchor="w")
 
-        self.tree.tag_configure("active", foreground=COLORS["sage_deep"])
+        self.tree.tag_configure("active", foreground=COLORS["sage"])
         self.tree.tag_configure("arp-cached", foreground=COLORS["crimson"])
-        self.tree.tag_configure("trust_trusted", foreground=COLORS["sage_deep"])
+        self.tree.tag_configure("trust_trusted", foreground=COLORS["sage"])
         self.tree.tag_configure("trust_alert", foreground=COLORS["crimson"])
         self.tree.tag_configure("trust_missing", foreground=COLORS["ink_muted"])
 
@@ -585,23 +628,65 @@ class NetworkScannerApp:
         self.ctx_menu.add_command(label="Copy JSON", command=lambda: self._copy_selected("json"))
         self.ctx_menu.add_command(label="Inspect Host", command=self._inspect_selected)
 
-        # Click-to-reveal Host Inspector Sheet (hidden until selection)
-        self.inspector_frame = tk.Frame(
-            self.canvas,
-            bg=COLORS["sand_sheet"],
-            highlightbackground=COLORS["crimson"],
-            highlightthickness=2,
-            padx=20,
+        # RIGHT PANE: Radar Card + Docked Host Inspector Card
+        right_stack = tk.Frame(cockpit, bg=COLORS["sand"])
+        right_stack.grid(row=0, column=1, sticky="nsew")
+        right_stack.grid_columnconfigure(0, weight=1)
+        right_stack.grid_rowconfigure(1, weight=1)
+
+        scope_box = tk.Frame(
+            right_stack,
+            bg="#111524",
+            bd=0,
+            highlightthickness=0,
+            padx=14,
             pady=12,
         )
-        insp_top = tk.Frame(self.inspector_frame, bg=COLORS["sand_sheet"])
-        insp_top.pack(fill="x", pady=(0, 6))
+        scope_box.grid(row=0, column=0, sticky="ew", pady=(0, 14))
+
+        scope_top = tk.Frame(scope_box, bg="#111524")
+        scope_top.pack(fill="x", pady=(0, 4))
+        tk.Label(
+            scope_top,
+            text="CELESTIAL TOPOLOGY",
+            bg="#111524",
+            fg="#DFC28D",
+            font=("Cascadia Code", 7, "bold"),
+        ).pack(side="left")
+        tk.Label(
+            scope_top,
+            textvariable=self.scope_info_var,
+            bg="#111524",
+            fg=COLORS["sand"],
+            font=("Cascadia Code", 8),
+        ).pack(side="right")
+
+        self.radar_canvas = tk.Canvas(
+            scope_box,
+            width=350,
+            height=250,
+            bg="#111524",
+            bd=0,
+            highlightthickness=0,
+        )
+        self.radar_canvas.pack(anchor="center")
+
+        # Docked Host Inspector Card (hidden until a host is selected)
+        self.inspector_frame = tk.Frame(
+            right_stack,
+            bg=COLORS["sand_card"],
+            bd=0,
+            highlightthickness=0,
+        )
+
+        insp_top = tk.Frame(self.inspector_frame, bg=COLORS["sand_sheet"], padx=10, pady=8)
+        insp_top.pack(fill="x")
         self.insp_title_lbl = tk.Label(
             insp_top,
             text="Host Inspector",
             bg=COLORS["sand_sheet"],
             fg=COLORS["ink"],
-            font=("Cascadia Code", 9, "bold"),
+            font=("Cascadia Code", 8, "bold"),
         )
         self.insp_title_lbl.pack(side="left")
 
@@ -609,46 +694,52 @@ class NetworkScannerApp:
             insp_top,
             text="×",
             command=self._close_inspector,
-            bg=COLORS["sand"],
+            bg=COLORS["sand_card"],
             fg=COLORS["ink"],
             relief="flat",
-            font=("Cascadia Code", 9, "bold"),
+            font=("Cascadia Code", 8, "bold"),
             padx=6,
         ).pack(side="right")
         tk.Button(
             insp_top,
-            text="Copy JSON",
+            text="JSON",
             command=lambda: self._copy_selected("json"),
-            bg=COLORS["sand"],
+            bg=COLORS["sand_card"],
             fg=COLORS["ink"],
             relief="flat",
-            font=("Cascadia Code", 8),
-            padx=8,
-        ).pack(side="right", padx=(0, 6))
+            font=("Cascadia Code", 7, "bold"),
+            padx=6,
+        ).pack(side="right", padx=(0, 4))
         self.insp_ports_btn = tk.Button(
             insp_top,
             text="Check Ports",
             command=self._run_check_ports,
-            bg=COLORS["sand"],
-            fg=COLORS["ink"],
+            bg=COLORS["sage"],
+            fg=COLORS["sand"],
+            activebackground=COLORS["crimson"],
+            activeforeground=COLORS["on_crimson"],
             relief="flat",
-            font=("Cascadia Code", 8),
+            font=("Cascadia Code", 7, "bold"),
             padx=8,
             cursor="hand2",
         )
-        self.insp_ports_btn.pack(side="right", padx=(0, 6))
+        self.insp_ports_btn.pack(side="right", padx=(0, 4))
 
+        insp_body = tk.Frame(self.inspector_frame, bg=COLORS["sand_card"], padx=10, pady=10)
+        insp_body.pack(fill="both", expand=True)
         self.insp_text = tk.Text(
-            self.inspector_frame,
-            height=6,
+            insp_body,
+            height=12,
             bg=COLORS["sage_deep"],
             fg=COLORS["sand"],
             relief="flat",
-            font=("Cascadia Code", 9),
+            font=("Cascadia Code", 8),
             padx=10,
             pady=8,
+            wrap="word",
         )
-        self.insp_text.pack(fill="x")
+        self.insp_text.pack(fill="both", expand=True)
+        self.insp_text.insert("1.0", "Select any host row or radar node to inspect Layer-2 telemetry, check ports, and read live service banners.")
         self.insp_text.configure(state="disabled")
 
     def _bind_events(self):
@@ -661,11 +752,11 @@ class NetworkScannerApp:
     def _toggle_params(self):
         self.params_open = not self.params_open
         if self.params_open:
-            self.params_tray.pack(fill="x", pady=(6, 0))
-            self.params_btn.configure(text="Parameters & Export  ▴")
+            self.params_tray.grid(row=2, column=0, sticky="ew")
+            self.params_btn.configure(text="Options ▴")
         else:
-            self.params_tray.pack_forget()
-            self.params_btn.configure(text="Parameters & Export  ▾")
+            self.params_tray.grid_forget()
+            self.params_btn.configure(text="Options ▾")
 
     def start_scan(self):
         if self.scanning:
@@ -839,7 +930,7 @@ class NetworkScannerApp:
         if self.filter_var.get() == "wire":
             self.tree.grid_forget()
             self.vsb.grid_forget()
-            self.wire_card.grid(row=0, column=0, sticky="new", pady=(8, 0))
+            self.wire_card.grid(row=0, column=0, sticky="nsew")
             self._close_inspector()
             self.wire_ifaces = wire_tap.list_capture_interfaces()
             labels = [i["label"] for i in self.wire_ifaces]
@@ -869,15 +960,111 @@ class NetworkScannerApp:
         self.wire_counter.stop()
         self._refresh_wire_status()
 
+    def _wire_clear(self):
+        self.wire_counter.clear()
+        self.wire_selected_stream = None
+        self.wire_stream_btn.configure(state="disabled")
+        self._set_wire_detail("")
+        self._refresh_wire_status()
+
+    def _wire_import_pcap(self):
+        path = filedialog.askopenfilename(
+            filetypes=[("Packet Capture", "*.pcap *.cap"), ("All files", "*.*")]
+        )
+        if not path:
+            return
+        try:
+            raw = Path(path).read_bytes()
+            self.wire_counter.load_pcap_bytes(raw, source_name=Path(path).name)
+            self._refresh_wire_status()
+        except (OSError, ValueError) as exc:
+            messagebox.showerror("Open .pcap", str(exc))
+
+    def _wire_export_pcap(self):
+        path = filedialog.asksaveasfilename(
+            defaultextension=".pcap",
+            filetypes=[("PCAP", "*.pcap")],
+            initialfile="capture.pcap",
+        )
+        if not path:
+            return
+        try:
+            Path(path).write_bytes(self.wire_counter.export_pcap_bytes())
+        except OSError as exc:
+            messagebox.showerror("Export .pcap", str(exc))
+
+    def _set_wire_detail(self, text):
+        self.wire_detail_text.configure(state="normal")
+        self.wire_detail_text.delete("1.0", "end")
+        if text:
+            self.wire_detail_text.insert("1.0", text)
+        self.wire_detail_text.configure(state="disabled")
+
+    def _on_wire_select(self, _event=None):
+        sel = self.wire_tree.selection()
+        if not sel:
+            return
+        pkt = self.wire_packets_map.get(sel[0])
+        if not pkt:
+            return
+        self.wire_selected_stream = pkt.get("stream_key")
+        self.wire_stream_btn.configure(state="normal" if self.wire_selected_stream else "disabled")
+        header = f"#{pkt['seq']} {pkt['protocol']}  {pkt.get('src_ip') or pkt.get('src_mac')} -> {pkt.get('dst_ip') or pkt.get('dst_mac')} ({pkt['length']} B)"
+        if pkt.get("alert"):
+            header += f"\n[ALERT] {pkt.get('alert_reason')}"
+        body = pkt.get("payload_text") or "(No printable payload bytes)"
+        self._set_wire_detail(header + "\n\n" + body)
+
+    def _wire_follow_stream(self):
+        if not self.wire_selected_stream:
+            return
+        stream = self.wire_counter.get_stream(self.wire_selected_stream)
+        if not stream:
+            return
+        lines = [f"TCP Stream: {stream['stream_key']} ({stream['packet_count']} segments, {stream['total_bytes']} B)"]
+        if stream["has_alert"]:
+            lines.append("[ALERT] " + " | ".join(stream["alerts"]))
+        lines.append("")
+        for seg in stream["segments"]:
+            arrow = "->" if seg["direction"] == "client" else "<-"
+            lines.append(f"{arrow} {seg['src']} -> {seg['dst']} ({seg['time']})")
+            lines.append(seg["text"])
+            lines.append("")
+        self._set_wire_detail("\n".join(lines))
+
     def _refresh_wire_status(self):
         snap = self.wire_counter.snapshot()
-        state_str = "CAPTURING" if snap["running"] else "STOPPED"
+        state_str = "CAPTURING" if snap["running"] else ("PCAP" if snap.get("source") and snap["source"] != "live" else "STOPPED")
         last_str = f"  |  LAST: {snap['last_packet_len']} B" if snap["last_packet_len"] else ""
+        alert_str = f"  |  ALERTS: {snap.get('alert_count', 0)}"
         self.wire_status_var.set(
-            f"STATUS: {state_str}  |  {snap['packet_count']} PACKETS  |  {snap['byte_count']} B{last_str}"
+            f"STATUS: {state_str}  |  {snap['packet_count']} PACKETS  |  {snap['byte_count']} B{last_str}{alert_str}"
         )
         self.wire_start_btn.configure(state="disabled" if snap["running"] else "normal")
         self.wire_stop_btn.configure(state="normal" if snap["running"] else "disabled")
+        for iid in self.wire_tree.get_children():
+            self.wire_tree.delete(iid)
+        self.wire_packets_map.clear()
+        pkt_data = self.wire_counter.get_packets(limit=200)
+        for p in pkt_data["packets"]:
+            iid = str(p["seq"])
+            self.wire_packets_map[iid] = p
+            info = (p.get("info") or "") + (" [ALERT]" if p.get("alert") else "")
+            self.wire_tree.insert(
+                "",
+                "end",
+                iid=iid,
+                values=(
+                    p["seq"],
+                    p.get("time", ""),
+                    p.get("protocol", ""),
+                    p.get("src_ip") or p.get("src_mac") or "—",
+                    p.get("dst_ip") or p.get("dst_mac") or "—",
+                    p.get("length", 0),
+                    info,
+                ),
+                tags=("alert",) if p.get("alert") else (),
+            )
 
     def _refresh_table(self):
         if self.filter_var.get() == "wire":
@@ -932,36 +1119,103 @@ class NetworkScannerApp:
         c = self.radar_canvas
         c.delete("all")
         self.node_ip_map.clear()
-        cx, cy = 135, 135
+        w, h = 350, 250
+        cx, cy = w / 2, h / 2
+        gold = "#DFC28D"
 
-        c.create_oval(cx - 106, cy - 106, cx + 106, cy + 106, outline=COLORS["sage_line"], dash=(3, 3))
-        c.create_oval(cx - 66, cy - 66, cx + 66, cy + 66, outline=COLORS["sage_line"])
-        c.create_line(cx, 15, cx, 255, fill=COLORS["sage_line"])
-        c.create_line(15, cy, 255, cy, fill=COLORS["sage_line"])
+        # Deterministic starfield dust
+        seed = 1337
+        for _ in range(44):
+            seed = (seed * 16807) % 2147483647
+            sx = ((seed - 1) / 2147483646.0) * w
+            seed = (seed * 16807) % 2147483647
+            sy = ((seed - 1) / 2147483646.0) * h
+            c.create_oval(sx, sy, sx + 1.2, sy + 1.2, fill="#8F94A8", outline="")
 
-        for dev, x, y in compute_radial_positions(self.devices, self.gateway_ip, cx, cy):
-            ip = dev["ip"]
-            is_sel = ip == self.selected_ip
-            is_active = dev.get("status") == "active"
-            is_alert = dev.get("baseline_status") in ("NEW", "MAC_CHANGED")
-            line_color = COLORS["crimson"] if (is_sel or is_alert) else (COLORS["sand"] if is_active else "#C48A5A")
-            dash = () if is_active else (4, 3)
-            c.create_line(cx, cy, x, y, fill=line_color, width=2 if (is_sel or is_alert) else 1, dash=dash)
-            fill = COLORS["crimson"] if (is_sel or is_alert) else (COLORS["sand"] if is_active else COLORS["sage_deep"])
-            r = 6 if (is_sel or is_alert) else 4
-            item = c.create_oval(
-                x - r, y - r, x + r, y + r,
-                fill=fill,
-                outline=COLORS["on_crimson"] if (is_sel or is_alert) else COLORS["sand"],
-                width=1.5,
+        # Meridian axis & ticks
+        c.create_line(cx, 8, cx, h - 8, fill=gold, width=0.8)
+        c.create_line(18, cy, w - 18, cy, fill="#384366", width=0.6)
+        for ty in range(20, h - 20, 14):
+            c.create_line(cx - 3, ty, cx + 3, ty, fill="#6F654E", width=0.6)
+
+        # Concentric astrolabe rings
+        for r, col, dash in ((28, gold, ()), (48, "#6F654E", (2, 3)), (72, "#9B8A68", ()), (98, "#7D6F55", ()), (118, "#4E556B", (3, 4))):
+            c.create_oval(cx - r, cy - r, cx + r, cy + r, outline=col, width=0.8, dash=dash)
+
+        shells = [
+            (132, 48, -26, gold, ()),
+            (126, 62, 38, "#B8B2A5", ()),
+            (114, 42, 88, "#7D6F55", (2, 4)),
+        ]
+
+        def ellipse_pt(rx, ry, rot_deg, theta):
+            rad = math.radians(rot_deg)
+            ex = rx * math.cos(theta)
+            ey = ry * math.sin(theta)
+            return (
+                cx + ex * math.cos(rad) - ey * math.sin(rad),
+                cy + ex * math.sin(rad) + ey * math.cos(rad),
             )
-            self.node_ip_map[item] = ip
-            c.tag_bind(item, "<Button-1>", lambda e, target_ip=ip: self._select_ip(target_ip))
 
-        gw_item = c.create_oval(cx - 8, cy - 8, cx + 8, cy + 8, fill=COLORS["crimson"], outline=COLORS["on_crimson"], width=2)
+        for rx, ry, rot, color, dash in shells:
+            pts = []
+            for step in range(56):
+                px, py = ellipse_pt(rx, ry, rot, (step / 56.0) * math.tau)
+                pts.extend((px, py))
+            c.create_polygon(pts, outline=color, fill="", width=0.9, dash=dash, smooth=True)
+
+        peers = [d for d in self.devices[:24] if d.get("ip") != self.gateway_ip]
+        buckets = [[], [], []]
+        for idx, dev in enumerate(peers):
+            is_alert = dev.get("baseline_status") in ("NEW", "MAC_CHANGED")
+            if is_alert:
+                buckets[0].append(dev)
+            elif dev.get("status") != "active":
+                buckets[2].append(dev)
+            else:
+                buckets[idx % 2].append(dev)
+
+        for s_idx, group in enumerate(buckets):
+            rx, ry, rot, _, _ = shells[s_idx]
+            count = len(group)
+            for i, dev in enumerate(group):
+                theta = (i / max(1, count)) * math.tau + s_idx * 0.9 - 0.55
+                x, y = ellipse_pt(rx, ry, rot, theta)
+                ip = dev["ip"]
+                is_sel = ip == self.selected_ip
+                is_active = dev.get("status") == "active"
+                is_alert = dev.get("baseline_status") in ("NEW", "MAC_CHANGED")
+                role = resolve_role(ip, self.gateway_ip, self.local_ip)
+                short_ip = "." + ip.split(".")[-1]
+                accent = COLORS["crimson"] if (is_sel or is_alert) else (gold if is_active else "#8FA0BF")
+                rr = 13 if is_sel else (11 if (is_alert or role == "YOU") else 9)
+                if is_sel or is_alert:
+                    c.create_line(cx, cy, x, y, fill=COLORS["crimson"], width=1.1, dash=(3, 3))
+                c.create_oval(x - rr, y - rr, x + rr, y + rr, outline=accent, width=1.0, dash=() if (is_active or is_sel or is_alert) else (2, 2))
+                c.create_oval(x - rr + 3, y - rr + 3, x + rr - 3, y + rr - 3, outline=accent, width=0.6)
+                node = c.create_oval(x - 3.5, y - 3.5, x + 3.5, y + 3.5, fill=COLORS["sand"] if (is_active or is_sel or is_alert) else "#8FA0BF", outline="")
+                lbl = f"{short_ip} · YOU" if role == "YOU" else (f"{short_ip} !" if is_alert else short_ip)
+                anchor = "w" if x >= cx else "e"
+                lx = x + (rr + 5 if x >= cx else -(rr + 5))
+                c.create_text(
+                    lx, y, text=lbl, anchor=anchor,
+                    fill="#FFF4D9" if (is_sel or is_alert or role == "YOU") else gold,
+                    font=("Cascadia Code", 7, "bold" if (role == "YOU" or is_alert) else "normal"),
+                )
+                self.node_ip_map[node] = ip
+                c.tag_bind(node, "<Button-1>", lambda e, target_ip=ip: self._select_ip(target_ip))
+
+        # Central radiant Gateway nucleus
+        c.create_oval(cx - 22, cy - 22, cx + 22, cy + 22, outline=gold, width=0.9)
+        c.create_oval(cx - 15, cy - 15, cx + 15, cy + 15, outline=gold, width=0.7, dash=(2, 2))
+        gw_node = c.create_oval(cx - 7, cy - 7, cx + 7, cy + 7, fill="#FFF4D9", outline=gold, width=1.2)
+        gw_sub = f"GW · .{self.gateway_ip.split('.')[-1]}" if self.gateway_ip else "GW"
+        gw_txt = c.create_text(cx, cy + 30, text=gw_sub, fill=COLORS["sand"], font=("Cascadia Code", 7, "bold"))
         if self.gateway_ip:
-            c.tag_bind(gw_item, "<Button-1>", lambda e: self._select_ip(self.gateway_ip))
-        c.create_text(cx, cy + 18, text=self.gateway_ip or "LAN", fill=COLORS["sand"], font=("Cascadia Code", 7))
+            for item in (gw_node, gw_txt):
+                c.tag_bind(item, "<Button-1>", lambda e: self._select_ip(self.gateway_ip))
+        if not peers:
+            c.create_text(cx, h - 10, text="SCAN TO ILLUMINATE ORBITS", fill=gold, font=("Cascadia Code", 7))
 
     def _select_ip(self, ip):
         if not any(d["ip"] == ip for d in self._all_display_devices()):
@@ -1025,7 +1279,7 @@ class NetworkScannerApp:
         self.insp_text.insert("1.0", body_text)
         self.insp_text.configure(state="disabled")
         if not self.inspector_open:
-            self.inspector_frame.grid(row=3, column=0, sticky="ew")
+            self.inspector_frame.grid(row=1, column=0, sticky="nsew")
             self.inspector_open = True
 
     def _close_inspector(self):
@@ -1033,6 +1287,10 @@ class NetworkScannerApp:
         if self.inspector_open:
             self.inspector_frame.grid_forget()
             self.inspector_open = False
+        self.insp_title_lbl.configure(text="Host Inspector")
+        self.insp_text.configure(state="normal")
+        self.insp_text.delete("1.0", "end")
+        self.insp_text.configure(state="disabled")
         self._draw_radar()
 
     def _copy_selected(self, mode):

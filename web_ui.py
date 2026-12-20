@@ -8,6 +8,8 @@ Usage:
 """
 
 import argparse
+import base64
+import binascii
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import ipaddress
@@ -315,6 +317,55 @@ def make_handler(job_store, wire_counter=None):
                 _send_json(self, HTTPStatus.OK, wire_counter.snapshot())
                 return
 
+            if path == "/api/wire/packets":
+                query = urllib.parse.parse_qs(parsed.query)
+                try:
+                    limit = int(query.get("limit", ["250"])[0])
+                except ValueError:
+                    limit = 250
+                protocol = query.get("protocol", [""])[0]
+                search = query.get("q", [""])[0]
+                alerts_only = query.get("alerts", ["0"])[0] in ("1", "true", "yes")
+                _send_json(
+                    self,
+                    HTTPStatus.OK,
+                    wire_counter.get_packets(
+                        limit=limit,
+                        protocol=protocol,
+                        query=search,
+                        alerts_only=alerts_only,
+                    ),
+                )
+                return
+
+            if path == "/api/wire/streams":
+                _send_json(self, HTTPStatus.OK, {"streams": wire_counter.get_streams()})
+                return
+
+            if path == "/api/wire/stream":
+                query = urllib.parse.parse_qs(parsed.query)
+                key = query.get("key", [""])[0].strip()
+                if not key:
+                    _send_json(self, HTTPStatus.BAD_REQUEST, {"error": "key is required."})
+                    return
+                stream = wire_counter.get_stream(key)
+                if stream is None:
+                    _send_json(self, HTTPStatus.NOT_FOUND, {"error": "TCP stream not found."})
+                    return
+                _send_json(self, HTTPStatus.OK, stream)
+                return
+
+            if path == "/api/wire/pcap/export":
+                pcap_bytes = wire_counter.export_pcap_bytes()
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", "application/vnd.tcpdump.pcap")
+                self.send_header("Content-Disposition", 'attachment; filename="capture.pcap"')
+                self.send_header("Content-Length", str(len(pcap_bytes)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(pcap_bytes)
+                return
+
             if path.startswith("/api/scan/"):
                 job_id = path[len("/api/scan/"):].strip("/")
                 snap = job_store.snapshot(job_id)
@@ -326,11 +377,15 @@ def make_handler(job_store, wire_counter=None):
 
             _send_json(self, HTTPStatus.NOT_FOUND, {"error": "Not found"})
 
-        def _read_json_body(self):
+        def _read_json_body(self, max_bytes=1024 * 1024):
             try:
                 length = int(self.headers.get("Content-Length", "0"))
             except ValueError as exc:
                 raise ValueError("Invalid Content-Length") from exc
+            if length < 0:
+                raise ValueError("Invalid Content-Length")
+            if length > max_bytes:
+                raise ValueError(f"Request body exceeds limit ({max_bytes // (1024 * 1024)} MB).")
             raw_body = self.rfile.read(length) if length > 0 else b"{}"
             try:
                 payload = json.loads(raw_body.decode("utf-8"))
@@ -449,6 +504,34 @@ def make_handler(job_store, wire_counter=None):
                 _send_json(self, HTTPStatus.OK, wire_counter.stop())
                 return
 
+            if parsed.path == "/api/wire/clear":
+                _send_json(self, HTTPStatus.OK, wire_counter.clear())
+                return
+
+            if parsed.path == "/api/wire/pcap/import":
+                try:
+                    payload = self._read_json_body(max_bytes=18 * 1024 * 1024)
+                except ValueError as exc:
+                    _send_json(self, HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+                    return
+                b64_data = str(payload.get("data_b64") or "").strip()
+                filename = str(payload.get("filename") or "upload.pcap").strip() or "upload.pcap"
+                if not b64_data:
+                    _send_json(self, HTTPStatus.BAD_REQUEST, {"error": "data_b64 is required."})
+                    return
+                try:
+                    raw_pcap = base64.b64decode(b64_data, validate=True)
+                except (binascii.Error, ValueError) as exc:
+                    _send_json(self, HTTPStatus.BAD_REQUEST, {"error": f"Invalid base64 data: {exc}"})
+                    return
+                try:
+                    snap = wire_counter.load_pcap_bytes(raw_pcap, source_name=filename)
+                except ValueError as exc:
+                    _send_json(self, HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+                    return
+                _send_json(self, HTTPStatus.OK, snap)
+                return
+
             if parsed.path != "/api/scan":
                 _send_json(self, HTTPStatus.NOT_FOUND, {"error": "Not found"})
                 return
@@ -533,7 +616,9 @@ def create_server(host="127.0.0.1", port=8765, baseline_path=None):
     """Create a ThreadingHTTPServer bound to host:port."""
     store = ScanJobStore(baseline_path=baseline_path)
     counter = wire_tap.WireTapCounter()
-    return ThreadingHTTPServer((host, port), make_handler(store, wire_counter=counter))
+    server = ThreadingHTTPServer((host, port), make_handler(store, wire_counter=counter))
+    server.wire_counter = counter
+    return server
 
 
 def run_web_ui(host="127.0.0.1", port=8765, open_browser=True):
@@ -545,7 +630,7 @@ def run_web_ui(host="127.0.0.1", port=8765, open_browser=True):
 
     actual_port = server.server_address[1]
     url = f"http://{host}:{actual_port}/"
-    print(f"[*] Universal Network Scanner Web UI running at {url}")
+    print(f"[*] Wi-Fi Workbench Web UI running at {url}")
     print("[*] Press Ctrl+C to stop.")
 
     if open_browser:
@@ -556,6 +641,8 @@ def run_web_ui(host="127.0.0.1", port=8765, open_browser=True):
     except KeyboardInterrupt:
         print("\n[*] Stopping web server.")
     finally:
+        if hasattr(server, "wire_counter"):
+            server.wire_counter.stop()
         server.server_close()
     return 0
 

@@ -1,11 +1,11 @@
 ================================================================================
 WIFI WORKBENCH — BABY-STEP MASTERY DIARY
 Owner: Dhairya Poojara (KAI / @Dhairya012-P)
-Repo:  https://github.com/Dhairya012-P/Wifi-Workbench (Tag: v0.1.0-workbench)
+Repo:  https://github.com/Dhairya012-P/Wifi-Workbench (Tag: v0.2.0-workbench)
 Folder: C:\Users\Asus\Desktop\CyberSec Projects\wifi workbench\
 Origin: Exact clone of `wifi scanner\draft3` (keeps `draft3` untouched for Draft 4/5)
-Rule 1: Keep the EXACT same look & feel (#4E6851 / #DCC9A9 / #B83A2D split UI)
-Rule 2: Add ONLY ONE tiny baby step at a time — ONLY after understanding it 100%
+Rule 1: Distinct Celestial UI (#212842 Navy / #F0E7D5 Ivory / #DFC28D Gold / #B83A2D Crimson)
+Rule 2: Add ONLY ONE tiny step at a time — ONLY after understanding it 100%
 ================================================================================
 
 [QUICK COMMANDS]
@@ -47,7 +47,7 @@ PART 1: WHAT IS DONE (LOG — 2026-12-17)
     - Updated GitHub Profile (`Dhairya012-P/Dhairya012-P`) to feature `Wifi-Workbench` alongside `Universal_Network_Scanner`.
 
 --------------------------------------------------------------------------------
-PART 2: UPCOMING BABY STEPS (ONLY MOVE FORWARD WHEN READY)
+PART 2: COMPLETED & RELEASED MILESTONES (2026-12-20)
 --------------------------------------------------------------------------------
 
 [x] ZENMAP BABY STEP 2 — Service Banners (`-sV` light)
@@ -59,15 +59,32 @@ PART 2: UPCOMING BABY STEPS (ONLY MOVE FORWARD WHEN READY)
     - Skips TLS/binary ports (`443`, `445`, `3389`) so open checks stay fast.
     - Returns `"banner"` in CLI table/`--json`/`--csv`, Web UI Host Inspector, and Desktop GUI.
 
-[ ] ZENMAP BABY STEP 3 — Exposure Rating
-    - Label open ports cleanly (`CLEAN` / `REVIEW` / `FLAGGED` for cleartext Telnet/FTP).
+[x] ZENMAP BABY STEP 3 — Exposure Rating
+    Files: `wifi_scanner.py`, `static/index.html`, `desktop_ui.py`
+    - Labels each OPEN port as `CLEAN` (SSH/HTTPS/standard), `REVIEW` (HTTP/SMB/RDP/HTTP-Alt),
+      or `FLAGGED` (cleartext FTP/Telnet) with concise reasons.
+    - Computes overall host exposure rating (`exposure` dict + `RISK: ...` summary) across
+      CLI table/`--json`/`--csv`, Web UI Host Inspector badges, and Desktop GUI.
 
-[ ] WIRESHARK BABY STEP 2 — Decode Packet Headers
-    - Read `Ethernet -> IPv4 -> TCP/UDP/DNS/ARP` (`Src IP -> Dst IP`, `Protocol`, `Length`).
+[x] WIRESHARK BABY STEP 2 — Decode Packet Headers
+    Files: `wire_tap.py`, `web_ui.py`, `static/index.html`, `desktop_ui.py`
+    - Pure-`struct` decoder for `Ethernet / 802.1Q -> IPv4 / IPv6 -> TCP / UDP / DNS / ICMP / ARP`.
+    - Live packet table with protocol pill badges, search, and protocol filtering.
 
-[ ] WIRESHARK BABY STEP 3 — Payload, Follow TCP Stream & Cleartext Password Alert
-    - Inspect packet text, stitch TCP stream, flag cleartext `password=` / FTP `PASS`.
+[x] WIRESHARK BABY STEP 3 — Payload, Follow TCP Stream & Cleartext Password Alert
+    Files: `wire_tap.py`, `web_ui.py`, `static/index.html`, `desktop_ui.py`
+    - Printable payload preview, canonical bidirectional TCP stream stitching (`Follow TCP Stream`).
+    - Regex alerts for cleartext `USER`/`PASS` (FTP), `password=`/`passwd=`/`pwd=`, and HTTP Basic Auth
+      (masks secrets in alert reasons).
 
-[ ] WIRESHARK BABY STEP 4 — `.pcap` Open & Export
-    - Load saved Wireshark `.pcap` files and export captures back to `.pcap`.
+[x] WIRESHARK BABY STEP 4 — `.pcap` Open & Export
+    Files: `wire_tap.py`, `web_ui.py`, `static/index.html`, `desktop_ui.py`
+    - Pure-`struct` standard libpcap reader (LE/BE + nsec magic, bounds-checked) & writer (LE 2.4).
+    - `Open .pcap`, `Export .pcap`, and `Clear` controls in Web Dashboard & Tkinter GUI.
+[x] v0.2.0-workbench RELEASE, UI REDESIGN & CI FIX (2026-12-20)
+    - Distinct glass topbar + Celestial Astrolabe Topology + floating pill table + hidden Host Inspector.
+    - Fresh synthetic RFC 5737 (192.0.2.0/24) screenshots in `assets/` (web-dashboard, web-inspector, wire-tap).
+    - Fixed shadowed duplicate tests in `tests/test_ui.py`, mocked `wire_tap` in `test_tk_smoke`,
+      added `timeout-minutes: 8` to `ci.yml`, added `wire_counter.stop()` shutdown hooks & `Content-Length` cap.
+    - Verified 44/44 unit tests passing.
 ================================================================================

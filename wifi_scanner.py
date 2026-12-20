@@ -37,6 +37,16 @@ DEFAULT_TCP_PORTS = (80, 443, 445, 22)
 DEFAULT_INSPECT_PORTS = (21, 22, 23, 80, 443, 445, 3389, 8080)
 GREETING_BANNER_PORTS = (21, 22, 23)
 HTTP_BANNER_PORTS = (80, 8080)
+FLAGGED_PORTS = {
+    21: "Cleartext FTP",
+    23: "Cleartext Telnet",
+}
+REVIEW_PORTS = {
+    80: "Unencrypted HTTP",
+    445: "SMB file sharing",
+    3389: "Remote Desktop (RDP)",
+    8080: "Unencrypted HTTP-Alt",
+}
 PORT_SERVICES = {
     21: "FTP",
     22: "SSH",
@@ -712,8 +722,38 @@ def _grab_service_banner(sock, ip_str, port, timeout=0.6):
     return ""
 
 
+def rate_port_exposure(port, state):
+    """Rate one port's exposure (Zenmap Baby Step 3: CLEAN / REVIEW / FLAGGED)."""
+    if state != "OPEN":
+        return "NONE", ""
+    if port in FLAGGED_PORTS:
+        return "FLAGGED", FLAGGED_PORTS[port]
+    if port in REVIEW_PORTS:
+        return "REVIEW", REVIEW_PORTS[port]
+    return "CLEAN", "Encrypted / standard service"
+
+
+def summarize_exposure(ports):
+    """Compute overall host exposure rating from checked port dicts."""
+    flagged = [p for p in ports if p.get("state") == "OPEN" and p.get("risk") == "FLAGGED"]
+    review = [p for p in ports if p.get("state") == "OPEN" and p.get("risk") == "REVIEW"]
+    reasons = [f"{p['port']}/{p['service']}: {p.get('risk_note', '')}".rstrip(": ") for p in flagged + review]
+    if flagged:
+        rating = "FLAGGED"
+    elif review:
+        rating = "REVIEW"
+    else:
+        rating = "CLEAN"
+    return {
+        "rating": rating,
+        "flagged_count": len(flagged),
+        "review_count": len(review),
+        "reasons": reasons,
+    }
+
+
 def _probe_single_port(ip_str, port, timeout=0.6):
-    """Probe one TCP port using connect_ex and grab a light banner when OPEN."""
+    """Probe one TCP port using connect_ex, grab a light banner, and rate exposure."""
     service = PORT_SERVICES.get(port, "Unknown")
     refused_codes = {errno.ECONNREFUSED, getattr(errno, "WSAECONNREFUSED", errno.ECONNREFUSED)}
     started = time.perf_counter()
@@ -730,12 +770,15 @@ def _probe_single_port(ip_str, port, timeout=0.6):
                 state = "CLOSED"
             else:
                 state = "FILTERED"
+            risk, risk_note = rate_port_exposure(port, state)
             return {
                 "port": port,
                 "service": service,
                 "state": state,
                 "latency_ms": latency_ms,
                 "banner": banner,
+                "risk": risk,
+                "risk_note": risk_note,
             }
     except OSError:
         latency_ms = round((time.perf_counter() - started) * 1000, 2)
@@ -745,11 +788,13 @@ def _probe_single_port(ip_str, port, timeout=0.6):
             "state": "FILTERED",
             "latency_ms": latency_ms,
             "banner": "",
+            "risk": "NONE",
+            "risk_note": "",
         }
 
 
 def inspect_host_ports(ip, ports=DEFAULT_INSPECT_PORTS, timeout=0.6, workers=8):
-    """Check common TCP ports on one host with light service banner grabbing."""
+    """Check common TCP ports on one host with banners and exposure rating."""
     ip_str = str(ipaddress.ip_address(str(ip).strip()))
     target_ports = sorted({int(p) for p in ports if 1 <= int(p) <= 65535})
     if not target_ports:
@@ -763,31 +808,38 @@ def inspect_host_ports(ip, ports=DEFAULT_INSPECT_PORTS, timeout=0.6, workers=8):
 
     results.sort(key=lambda r: r["port"])
     open_ports = [r for r in results if r["state"] == "OPEN"]
-    summary = f"{len(open_ports)} OPEN / {len(results)} CHECKED"
+    exposure = summarize_exposure(results)
+    summary = f"{len(open_ports)} OPEN / {len(results)} CHECKED · RISK: {exposure['rating']}"
 
     return {
         "ip": ip_str,
         "ports": results,
         "open_ports": open_ports,
+        "exposure": exposure,
         "summary": summary,
     }
 
 
 def format_port_report(report):
-    """Format a single-host TCP port & banner check as a readable CLI table."""
+    """Format a single-host TCP port, banner & exposure check as a readable CLI table."""
     lines = [
         f"Host Port Check: {report['ip']}",
-        f"{'PORT':<11}{'STATE':<11}{'LATENCY':<11}{'SERVICE':<11}{'BANNER'}",
-        "-" * 72,
+        f"{'PORT':<11}{'STATE':<11}{'RISK':<10}{'LATENCY':<11}{'SERVICE':<11}{'BANNER'}",
+        "-" * 82,
     ]
     for row in report["ports"]:
         lat = f"{row['latency_ms']:.1f} ms"
         banner = row.get("banner") or "—"
+        risk = row.get("risk") if row.get("state") == "OPEN" else "—"
+        risk = risk or "—"
         lines.append(
-            f"{str(row['port']) + '/tcp':<11}{row['state']:<11}{lat:<11}{row['service']:<11}{banner}"
+            f"{str(row['port']) + '/tcp':<11}{row['state']:<11}{risk:<10}{lat:<11}{row['service']:<11}{banner}"
         )
     lines.append("")
     lines.append(f"[*] {report['summary']}")
+    exposure = report.get("exposure") or {}
+    for reason in exposure.get("reasons", []):
+        lines.append(f"    ! {reason}")
     return "\n".join(lines)
 
 
@@ -1176,7 +1228,7 @@ def main(argv=None):
         elif args.as_csv:
             buf = io.StringIO()
             writer = csv.DictWriter(
-                buf, fieldnames=["port", "service", "state", "latency_ms", "banner"], extrasaction="ignore"
+                buf, fieldnames=["port", "service", "state", "risk", "risk_note", "latency_ms", "banner"], extrasaction="ignore"
             )
             writer.writeheader()
             writer.writerows(report["ports"])

@@ -45,7 +45,7 @@ class TestWebUI(unittest.TestCase):
     def test_index_and_health_and_defaults(self):
         status, html = self._request("/")
         self.assertEqual(status, 200)
-        self.assertIn("Universal Network Scanner", html)
+        self.assertIn("Wi-Fi Workbench", html)
 
         dom_ids = set(re.findall(r'id="([^"]+)"', html))
         el_block = re.search(r"const el = \{(.*?)\};", html, re.DOTALL).group(1)
@@ -102,118 +102,6 @@ class TestWebUI(unittest.TestCase):
                     final = parsed
                     break
                 time.sleep(0.02)
-
-    def test_baseline_endpoints_and_scan_diff(self):
-        status, body = self._request("/api/baseline")
-        self.assertEqual(status, 200)
-        parsed = json.loads(body)
-        self.assertFalse(parsed["exists"])
-        self.assertEqual(parsed["count"], 0)
-
-        # POST /api/baseline without devices or completed scan -> 400
-        s_empty, _ = self._request("/api/baseline", method="POST", body={})
-        self.assertEqual(s_empty, 400)
-
-        s_bad, _ = self._request("/api/baseline", method="POST", body={"devices": []})
-        self.assertEqual(s_bad, 400)
-
-        trusted = [
-            {"ip": "192.168.1.1", "mac": "08:63:32:61:FB:C3", "hostname": "gw.local", "status": "active"},
-            {"ip": "192.168.1.2", "mac": "B8:27:EB:11:22:33", "hostname": "pi.local", "status": "active"},
-            {"ip": "192.168.1.3", "mac": "50:C7:BF:AA:BB:CC", "hostname": "ap.local", "status": "active"},
-        ]
-        s_save, b_save = self._request(
-            "/api/baseline",
-            method="POST",
-            body={"network": "192.168.1.0/24", "devices": trusted},
-        )
-        self.assertEqual(s_save, 200)
-        saved_json = json.loads(b_save)
-        self.assertTrue(saved_json["saved"])
-        self.assertEqual(saved_json["count"], 3)
-        self.assertEqual(saved_json["baseline_report"]["status"], "clean")
-
-        s_get, b_get = self._request("/api/baseline")
-        self.assertEqual(s_get, 200)
-        self.assertTrue(json.loads(b_get)["exists"])
-        self.assertEqual(json.loads(b_get)["count"], 3)
-
-        # Scan with 1 TRUSTED (.1), 1 MAC_CHANGED (.2), 1 NEW (.4), 1 MISSING (.3)
-        changed_scan = [
-            {"ip": "192.168.1.1", "mac": "08:63:32:61:FB:C3", "hostname": "gw.local", "status": "active"},
-            {"ip": "192.168.1.2", "mac": "DE:AD:BE:EF:00:02", "hostname": "pi.local", "status": "active"},
-            {"ip": "192.168.1.4", "mac": "E2:B8:C9:4B:E3:4F", "hostname": "Unknown", "status": "active"},
-        ]
-        with mock.patch.object(web_ui.wifi_scanner, "scan", return_value=changed_scan):
-            s_sync, b_sync = self._request("/api/scan?sync=1", method="POST", body={"target": "192.168.1.0/29"})
-        self.assertEqual(s_sync, 200)
-        sync_data = json.loads(b_sync)
-        self.assertEqual(sync_data["baseline_report"]["status"], "alert")
-        self.assertEqual(
-            sync_data["baseline_report"]["counts"],
-            {"TRUSTED": 1, "NEW": 1, "MAC_CHANGED": 1, "MISSING": 1},
-        )
-        labels = {d["ip"]: d["baseline_status"] for d in sync_data["devices"]}
-        self.assertEqual(
-            labels,
-            {"192.168.1.1": "TRUSTED", "192.168.1.2": "MAC_CHANGED", "192.168.1.4": "NEW"},
-        )
-
-        # Async scan + POST /api/baseline using latest completed scan
-        with mock.patch.object(web_ui.wifi_scanner, "scan", return_value=changed_scan):
-            s_async, b_async = self._request("/api/scan", method="POST", body={"target": "192.168.1.0/29"})
-            self.assertEqual(s_async, 202)
-            job_id = json.loads(b_async)["job_id"]
-            for _ in range(30):
-                _, pb = self._request(f"/api/scan/{job_id}")
-                parsed_job = json.loads(pb)
-                if parsed_job["phase"] == "done":
-                    self.assertEqual(parsed_job["baseline_report"]["status"], "alert")
-                    break
-                time.sleep(0.02)
-
-        s_retrust, b_retrust = self._request("/api/baseline", method="POST", body={})
-        self.assertEqual(s_retrust, 200)
-        self.assertEqual(json.loads(b_retrust)["count"], 3)
-
-        s_del, b_del = self._request("/api/baseline", method="DELETE")
-        self.assertEqual(s_del, 200)
-        self.assertTrue(json.loads(b_del)["cleared"])
-        _, b_after_del = self._request("/api/baseline")
-        self.assertFalse(json.loads(b_after_del)["exists"])
-
-    def test_check_ports_endpoint(self):
-        fake_ports = {
-            "ip": "192.168.1.1",
-            "ports": [{"port": 80, "service": "HTTP", "state": "OPEN", "latency_ms": 2.0}],
-            "open_ports": [{"port": 80, "service": "HTTP", "state": "OPEN", "latency_ms": 2.0}],
-            "summary": "1 OPEN / 1 CHECKED",
-        }
-        with mock.patch.object(web_ui.wifi_scanner, "inspect_host_ports", return_value=fake_ports):
-            status, body = self._request("/api/ports", method="POST", body={"ip": "192.168.1.1"})
-        self.assertEqual(status, 200)
-        self.assertEqual(json.loads(body)["summary"], "1 OPEN / 1 CHECKED")
-
-        bad_status, _ = self._request("/api/ports", method="POST", body={"ip": "bad-ip"})
-        self.assertEqual(bad_status, 400)
-
-    def test_wire_counter_endpoints(self):
-        with mock.patch.object(web_ui.wire_tap, "list_capture_interfaces", return_value=[{"id": "wlan0", "label": "Wi-Fi", "recommended": True}]):
-            s_if, b_if = self._request("/api/wire/interfaces")
-        self.assertEqual(s_if, 200)
-        self.assertEqual(json.loads(b_if)["interfaces"][0]["label"], "Wi-Fi")
-
-        s_st, b_st = self._request("/api/wire/status")
-        self.assertEqual(s_st, 200)
-        self.assertFalse(json.loads(b_st)["running"])
-        self.assertEqual(json.loads(b_st)["packet_count"], 0)
-
-        s_bad, _ = self._request("/api/wire/start", method="POST", body={"interface": ""})
-        self.assertEqual(s_bad, 400)
-
-        s_stop, b_stop = self._request("/api/wire/stop", method="POST", body={})
-        self.assertEqual(s_stop, 200)
-        self.assertFalse(json.loads(b_stop)["running"])
 
         self.assertIsNotNone(final)
         self.assertEqual(final["devices"], fake_devices)
@@ -375,6 +263,60 @@ class TestWebUI(unittest.TestCase):
         self.assertEqual(s_stop, 200)
         self.assertFalse(json.loads(b_stop)["running"])
 
+    def test_wire_steps_2_3_4_endpoints(self):
+        import base64
+        import socket
+        import struct
+        import wire_tap
+
+        tcp_hdr = struct.pack("!HHIIBBHHH", 51234, 21, 1, 0, 0x50, 0x18, 8192, 0, 0)
+        payload = b"PASS labsecret\r\n"
+        ip_hdr = struct.pack(
+            "!BBHHHBBH4s4s",
+            0x45, 0, 20 + len(tcp_hdr) + len(payload), 1, 0, 64, 6, 0,
+            socket.inet_aton("192.168.1.5"), socket.inet_aton("192.168.1.1"),
+        )
+        eth = struct.pack("!6s6sH", b"\x11" * 6, b"\x22" * 6, 0x0800)
+        frame = eth + ip_hdr + tcp_hdr + payload
+        pcap_bytes = wire_tap.write_pcap_bytes([(1700000001, 0, len(frame), frame)])
+        b64 = base64.b64encode(pcap_bytes).decode("ascii")
+
+        s_imp, b_imp = self._request(
+            "/api/wire/pcap/import",
+            method="POST",
+            body={"filename": "lab.pcap", "data_b64": b64},
+        )
+        self.assertEqual(s_imp, 200)
+        imp_snap = json.loads(b_imp)
+        self.assertEqual(imp_snap["packet_count"], 1)
+        self.assertEqual(imp_snap["alert_count"], 1)
+
+        s_pkts, b_pkts = self._request("/api/wire/packets?protocol=FTP&alerts=1")
+        self.assertEqual(s_pkts, 200)
+        pkts_data = json.loads(b_pkts)
+        self.assertEqual(pkts_data["total"], 1)
+        self.assertEqual(pkts_data["packets"][0]["protocol"], "FTP")
+
+        s_streams, b_streams = self._request("/api/wire/streams")
+        self.assertEqual(s_streams, 200)
+        stream_key = json.loads(b_streams)["streams"][0]["stream_key"]
+
+        s_stream, b_stream = self._request(f"/api/wire/stream?key={stream_key}")
+        self.assertEqual(s_stream, 200)
+        self.assertTrue(json.loads(b_stream)["has_alert"])
+
+        with urllib.request.urlopen(f"{self.base_url}/api/wire/pcap/export", timeout=5) as resp:
+            self.assertEqual(resp.status, 200)
+            exported = resp.read()
+        self.assertEqual(len(wire_tap.parse_pcap_bytes(exported)), 1)
+
+        s_bad, _ = self._request("/api/wire/pcap/import", method="POST", body={"data_b64": "not-base64!!!"})
+        self.assertEqual(s_bad, 400)
+
+        s_clr, b_clr = self._request("/api/wire/clear", method="POST", body={})
+        self.assertEqual(s_clr, 200)
+        self.assertEqual(json.loads(b_clr)["packet_count"], 0)
+
 
 class TestDesktopUIHelpers(unittest.TestCase):
     def test_ip_sort_and_filter_and_roles(self):
@@ -439,7 +381,8 @@ class TestDesktopUIHelpers(unittest.TestCase):
                 self.assertFalse(os.path.exists(base_path))
                 self.assertNotIn("baseline_status", app.devices[0])
                 app.filter_var.set("wire")
-                app._on_mode_change()
+                with mock.patch.object(desktop_ui.wire_tap, "list_capture_interfaces", return_value=[]):
+                    app._on_mode_change()
                 self.assertIn("STATUS:", app.wire_status_var.get())
         finally:
             root.destroy()

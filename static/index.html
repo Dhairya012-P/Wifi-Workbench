@@ -3,23 +3,24 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Universal Network Scanner</title>
+  <title>Wi-Fi Workbench</title>
   <style>
     :root {
-      --sage: #4E6851;
-      --sage-deep: #374B3A;
-      --sage-line: #648067;
-      --sage-muted: #B7C4B3;
+      --navy: #212842;
+      --navy-deep: #171C30;
+      --navy-line: #384366;
+      --navy-muted: #B6BFCF;
 
-      --sand: #DCC9A9;
-      --sand-sheet: #E6D7BC;
-      --sand-line: #B09D7C;
-      --ink: #1B221C;
-      --ink-muted: #4D574E;
+      --ivory: #F0E7D5;
+      --ivory-sheet: #E6DAC1;
+      --ivory-card: #F6EFE0;
+      --ivory-line: #C4B69C;
+      --ink: #212842;
+      --ink-muted: #535A73;
 
       --crimson: #B83A2D;
       --crimson-hover: #9B2D22;
-      --on-crimson: #F7EFE1;
+      --on-crimson: #F0E7D5;
 
       --mono: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
       --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -30,79 +31,95 @@
     html, body {
       margin: 0;
       padding: 0;
-      height: 100%;
+      min-height: 100%;
       font-family: var(--sans);
-      background: var(--sand);
+      background: var(--ivory);
       color: var(--ink);
     }
 
-    .app-shell {
-      display: grid;
-      grid-template-columns: minmax(320px, 36%) 1fr;
+    .workbench-shell {
+      display: flex;
+      flex-direction: column;
       min-height: 100vh;
     }
 
-    @media (max-width: 920px) {
-      .app-shell {
-        grid-template-columns: 1fr;
-      }
+    /* ================= SLEEK GLASS TOP COMMAND BAR ================= */
+    .topbar {
+      background: rgba(11, 14, 26, 0.86);
+      backdrop-filter: blur(14px);
+      color: var(--ivory);
+      border-bottom: 1px solid rgba(223, 194, 141, 0.14);
+      padding: 12px 28px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
     }
 
-    /* ================= LEFT INSTRUMENT SPINE (#4E6851) ================= */
-    .spine {
-      background: var(--sage);
-      color: var(--sand);
-      padding: 24px 22px;
+    .brand-group {
       display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 18px;
-      border-right: 2px solid var(--sage-deep);
-    }
-
-    .spine-header {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
+      align-items: center;
       gap: 12px;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--sage-line);
+      min-width: 210px;
     }
 
-    .kicker {
-      font-family: var(--mono);
-      font-size: 0.72rem;
-      letter-spacing: 0.12em;
-      color: var(--sage-muted);
-      margin: 0 0 4px;
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 50%, rgba(223, 194, 141, 0.22) 0%, rgba(223, 194, 141, 0.04) 70%);
+      border: 1px solid rgba(223, 194, 141, 0.38);
+      display: grid;
+      place-items: center;
+      color: #DFC28D;
     }
 
-    .spine-header h1 {
+    .brand-group h1 {
       margin: 0;
-      font-size: 1.25rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      color: var(--sand);
+      font-size: 1.04rem;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--ivory);
+      line-height: 1.1;
     }
 
     .state-tag {
       font-family: var(--mono);
-      font-size: 0.72rem;
+      font-size: 0.65rem;
       font-weight: 700;
-      letter-spacing: 0.08em;
-      padding: 4px 10px;
-      border-radius: 3px;
-      background: var(--sage-deep);
-      color: var(--sand);
-      border: 1px solid var(--sage-line);
+      letter-spacing: 0.1em;
+      padding: 4px 10px 4px 9px;
+      border-radius: 999px;
+      background: rgba(240, 231, 213, 0.06);
+      color: rgba(240, 231, 213, 0.85);
+      border: 1px solid rgba(223, 194, 141, 0.20);
       white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .state-tag::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #DFC28D;
+      box-shadow: 0 0 8px rgba(223, 194, 141, 0.8);
     }
 
     .state-tag.sweeping {
-      background: var(--crimson);
-      border-color: var(--crimson);
-      color: var(--on-crimson);
+      background: rgba(184, 58, 45, 0.22);
+      border-color: rgba(184, 58, 45, 0.65);
+      color: var(--ivory);
       animation: pulse 1.2s ease-in-out infinite;
+    }
+    .state-tag.sweeping::before {
+      background: var(--crimson);
+      box-shadow: 0 0 8px rgba(184, 58, 45, 0.9);
     }
 
     @keyframes pulse {
@@ -110,265 +127,198 @@
       50% { opacity: 0.68; }
     }
 
-    /* Embedded Constellation / Radar Scope */
-    .scope-panel {
-      background: var(--sage-deep);
-      border: 1px solid var(--sage-line);
-      border-radius: 6px;
-      padding: 12px;
+    .command-bar {
       display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .scope-bar {
-      display: flex;
-      justify-content: space-between;
+      flex-wrap: wrap;
       align-items: center;
-      font-family: var(--mono);
-      font-size: 0.72rem;
-      color: var(--sage-muted);
-    }
-
-    .scope-svg {
-      width: 100%;
-      aspect-ratio: 1 / 1;
-      max-height: 290px;
-      display: block;
-    }
-
-    .node-group { cursor: pointer; }
-    .node-group circle { transition: r 0.12s ease, stroke-width 0.12s ease; }
-
-    /* Command Deck inside Spine */
-    .command-deck {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      padding-top: 12px;
-      border-top: 1px solid var(--sage-line);
-    }
-
-    .cidr-row {
-      display: grid;
-      grid-template-columns: 1fr auto;
       gap: 8px;
+      flex: 1;
+      justify-content: flex-end;
     }
 
     .cidr-wrap {
       position: relative;
       display: flex;
       align-items: center;
+      min-width: 195px;
+      flex: 0 1 230px;
     }
 
     .cidr-wrap input {
       width: 100%;
-      background: var(--sage-deep);
-      border: 1px solid var(--sage-line);
-      color: var(--sand);
+      background: rgba(240, 231, 213, 0.06);
+      border: 1px solid rgba(223, 194, 141, 0.20);
+      color: var(--ivory);
       font-family: var(--mono);
-      font-size: 0.92rem;
-      padding: 10px 34px 10px 12px;
-      border-radius: 4px;
+      font-size: 0.82rem;
+      padding: 8px 32px 8px 15px;
+      border-radius: 999px;
       outline: none;
+      transition: border-color 0.15s, background 0.15s;
     }
-
     .cidr-wrap input:focus {
-      border-color: var(--sand);
+      border-color: rgba(223, 194, 141, 0.65);
+      background: rgba(240, 231, 213, 0.10);
     }
 
     .reset-btn {
       position: absolute;
-      right: 6px;
+      right: 8px;
       background: transparent;
       border: none;
-      color: var(--sage-muted);
-      font-size: 1rem;
+      color: rgba(240, 231, 213, 0.62);
+      font-size: 0.92rem;
       cursor: pointer;
       padding: 4px 6px;
     }
-    .reset-btn:hover { color: var(--sand); }
+    .reset-btn:hover { color: #DFC28D; }
 
     .scan-btn {
       background: var(--crimson);
       color: var(--on-crimson);
       border: none;
-      border-radius: 4px;
-      padding: 0 20px;
-      font-family: var(--mono);
-      font-size: 0.85rem;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      cursor: pointer;
-      transition: background 0.15s;
-    }
-    .scan-btn:hover:not(:disabled) { background: var(--crimson-hover); }
-    .scan-btn:disabled { opacity: 0.6; cursor: not-allowed; }
-
-    .baseline-deck-row {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 8px;
-    }
-
-    .trust-btn {
-      background: var(--sage-deep);
-      color: var(--sand);
-      border: 1px solid var(--sage-line);
-      border-radius: 4px;
-      padding: 8px 12px;
+      border-radius: 999px;
+      padding: 8px 20px;
       font-family: var(--mono);
       font-size: 0.76rem;
       font-weight: 700;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.1em;
       cursor: pointer;
+      box-shadow: 0 4px 16px rgba(184, 58, 45, 0.32);
+      transition: background 0.15s, transform 0.12s;
+    }
+    .scan-btn:hover:not(:disabled) { background: var(--crimson-hover); transform: translateY(-1px); }
+    .scan-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .trust-btn {
+      background: rgba(240, 231, 213, 0.06);
+      color: var(--ivory);
+      border: 1px solid rgba(223, 194, 141, 0.18);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      cursor: pointer;
+      white-space: nowrap;
       transition: border-color 0.15s, background 0.15s;
     }
-    .trust-btn:hover:not(:disabled) { border-color: var(--sand); background: #2d3e30; }
-    .trust-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .trust-btn:hover:not(:disabled) { border-color: rgba(223, 194, 141, 0.55); background: rgba(240, 231, 213, 0.12); }
+    .trust-btn:disabled { opacity: 0.38; cursor: not-allowed; }
 
     .clear-base-btn {
       background: transparent;
-      color: var(--sage-muted);
-      border: 1px solid var(--sage-line);
-      border-radius: 4px;
-      padding: 0 10px;
+      color: rgba(240, 231, 213, 0.65);
+      border: 1px solid rgba(240, 231, 213, 0.18);
+      border-radius: 999px;
+      padding: 8px 12px;
       font-family: var(--mono);
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       cursor: pointer;
       display: none;
     }
     .clear-base-btn.visible { display: inline-block; }
-    .clear-base-btn:hover { color: var(--sand); border-color: var(--sand); }
+    .clear-base-btn:hover { color: var(--ivory); border-color: rgba(223, 194, 141, 0.55); }
 
     .params-toggle {
       background: transparent;
-      border: 1px solid var(--sage-line);
-      color: var(--sand);
+      border: 1px solid rgba(240, 231, 213, 0.16);
+      color: rgba(240, 231, 213, 0.86);
       font-family: var(--mono);
-      font-size: 0.76rem;
-      padding: 7px 10px;
-      border-radius: 4px;
+      font-size: 0.7rem;
+      padding: 8px 14px;
+      border-radius: 999px;
       cursor: pointer;
-      display: flex;
-      justify-content: space-between;
+      display: inline-flex;
       align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: border-color 0.15s, background 0.15s;
     }
-    .params-toggle:hover { background: var(--sage-deep); }
+    .params-toggle:hover { background: rgba(240, 231, 213, 0.08); border-color: rgba(223, 194, 141, 0.45); }
 
+    /* Drop-down Options Strip under Topbar */
     .params-tray {
       display: none;
-      background: var(--sage-deep);
-      border: 1px solid var(--sage-line);
-      border-radius: 4px;
-      padding: 12px;
-      gap: 10px;
-      flex-direction: column;
+      background: rgba(11, 14, 26, 0.94);
+      backdrop-filter: blur(12px);
+      color: var(--ivory);
+      border-bottom: 1px solid rgba(223, 194, 141, 0.14);
+      padding: 12px 28px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
     }
     .params-tray.open { display: flex; }
 
     .param-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
     }
 
-    .param-field label {
-      display: block;
-      font-family: var(--mono);
-      font-size: 0.68rem;
-      color: var(--sage-muted);
-      margin-bottom: 4px;
-    }
-
-    .param-field input {
-      width: 100%;
-      background: var(--sage);
-      border: 1px solid var(--sage-line);
-      color: var(--sand);
-      font-family: var(--mono);
-      font-size: 0.85rem;
-      padding: 6px 8px;
-      border-radius: 3px;
-      outline: none;
-    }
-
-    .check-item {
+    .param-field {
       display: flex;
       align-items: center;
       gap: 8px;
+    }
+    .param-field label {
+      font-family: var(--mono);
+      font-size: 0.66rem;
+      color: rgba(223, 194, 141, 0.78);
+      letter-spacing: 0.08em;
+    }
+    .param-field input {
+      width: 72px;
+      background: rgba(240, 231, 213, 0.07);
+      border: 1px solid rgba(223, 194, 141, 0.22);
+      color: var(--ivory);
+      font-family: var(--mono);
       font-size: 0.8rem;
-      color: var(--sand);
+      padding: 5px 10px;
+      border-radius: 999px;
+      outline: none;
+      text-align: center;
+    }
+
+    .check-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      color: rgba(240, 231, 213, 0.86);
       cursor: pointer;
     }
 
     .export-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
+      display: flex;
       gap: 8px;
-      padding-top: 6px;
-      border-top: 1px solid var(--sage-line);
     }
 
     .export-btn {
-      background: var(--sage);
-      color: var(--sand);
-      border: 1px solid var(--sage-line);
-      border-radius: 3px;
-      padding: 6px 8px;
+      background: rgba(240, 231, 213, 0.07);
+      color: var(--ivory);
+      border: 1px solid rgba(223, 194, 141, 0.22);
+      border-radius: 999px;
+      padding: 6px 14px;
       font-family: var(--mono);
-      font-size: 0.74rem;
+      font-size: 0.69rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
       cursor: pointer;
     }
-    .export-btn:hover:not(:disabled) { border-color: var(--sand); }
-    .export-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .export-btn:hover:not(:disabled) { border-color: #DFC28D; background: rgba(223, 194, 141, 0.14); }
+    .export-btn:disabled { opacity: 0.38; cursor: not-allowed; }
 
-    /* ================= RIGHT EDITORIAL CANVAS (#DCC9A9) ================= */
-    .canvas {
-      background: var(--sand);
-      color: var(--ink);
-      display: flex;
-      flex-direction: column;
-      min-height: 100vh;
-    }
-
-    .telemetry-strip {
-      padding: 18px 28px 14px;
-      border-bottom: 1px solid var(--sand-line);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      position: relative;
-    }
-
-    .metrics-inline {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      gap: 16px;
-      font-family: var(--mono);
-      font-size: 0.82rem;
-    }
-
-    .metric-item strong {
-      font-size: 1.05rem;
-      margin-right: 4px;
-    }
-
-    .metric-active { border-bottom: 2px solid var(--sage); padding-bottom: 2px; }
-    .metric-cached { border-bottom: 2px solid var(--crimson); padding-bottom: 2px; }
-
+    /* ================= PROGRESS & KPI RIBBON ================= */
     .progress-track {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: -1px;
       height: 3px;
-      background: transparent;
+      width: 100%;
+      background: var(--ivory-sheet);
     }
-
     .progress-fill {
       height: 100%;
       width: 0%;
@@ -376,11 +326,44 @@
       transition: width 0.15s ease;
     }
 
+    .ribbon {
+      background: var(--ivory-sheet);
+      border-bottom: 1px solid var(--ivory-line);
+      padding: 10px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .metrics-inline {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 0.76rem;
+    }
+
+    .metric-item {
+      background: rgba(255, 255, 255, 0.55);
+      border: none;
+      border-radius: 999px;
+      padding: 5px 12px;
+      display: inline-flex;
+      align-items: baseline;
+      gap: 5px;
+    }
+    .metric-item strong { font-size: 0.94rem; }
+    .metric-active { background: rgba(33, 40, 66, 0.10); }
+    .metric-cached { background: rgba(184, 58, 45, 0.12); color: var(--crimson); }
+
     .filter-controls {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 14px;
+      gap: 12px;
     }
 
     .search-box {
@@ -388,24 +371,23 @@
       display: flex;
       align-items: center;
     }
-
     .search-box input {
-      background: transparent;
-      border: none;
-      border-bottom: 1px solid var(--sand-line);
+      background: var(--ivory-card);
+      border: 1px solid var(--ivory-line);
+      border-radius: 4px;
       color: var(--ink);
       font-family: var(--mono);
-      font-size: 0.84rem;
-      padding: 5px 22px 5px 2px;
+      font-size: 0.8rem;
+      padding: 6px 26px 6px 10px;
       width: 210px;
       outline: none;
     }
-    .search-box input:focus { border-bottom-color: var(--crimson); }
+    .search-box input:focus { border-color: var(--navy); }
     .search-box input::placeholder { color: var(--ink-muted); }
 
     .clear-search {
       position: absolute;
-      right: 0;
+      right: 4px;
       background: transparent;
       border: none;
       color: var(--ink-muted);
@@ -417,125 +399,266 @@
 
     .mode-tabs {
       display: flex;
-      gap: 10px;
+      flex-wrap: wrap;
+      gap: 4px;
+      background: var(--ivory);
+      border: 1px solid var(--ivory-line);
+      border-radius: 5px;
+      padding: 3px;
     }
 
     .mode-tab {
       background: transparent;
       border: none;
-      border-bottom: 2px solid transparent;
+      border-radius: 3px;
       font-family: var(--mono);
-      font-size: 0.76rem;
+      font-size: 0.72rem;
       font-weight: 700;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.05em;
       color: var(--ink-muted);
-      padding: 4px 2px;
+      padding: 5px 10px;
       cursor: pointer;
     }
+    .mode-tab:hover { color: var(--ink); }
     .mode-tab.active {
-      color: var(--ink);
-      border-bottom-color: var(--crimson);
+      background: var(--navy);
+      color: var(--ivory);
     }
 
     .error-banner {
       display: none;
-      margin: 14px 28px 0;
+      margin: 14px 24px 0;
       padding: 10px 14px;
-      background: rgba(184, 58, 45, 0.14);
+      background: rgba(184, 58, 45, 0.12);
+      border: 1px solid rgba(184, 58, 45, 0.35);
       border-left: 4px solid var(--crimson);
+      border-radius: 4px;
       color: var(--crimson);
       font-family: var(--mono);
-      font-size: 0.84rem;
+      font-size: 0.82rem;
     }
     .error-banner.visible { display: block; }
 
-    /* Typographic Host Ledger */
+    /* ================= FULLSCREEN CELESTIAL HERO STAGE ================= */
+    .celestial-stage {
+      position: relative;
+      width: 100%;
+      height: 54vh;
+      min-height: 360px;
+      max-height: 520px;
+      background: radial-gradient(circle at 50% 50%, #232B49 0%, #14182A 56%, #0B0E1A 100%);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .celestial-stage .scope-svg {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      display: block;
+    }
+
+    .stage-hud-left,
+    .stage-hud-right {
+      position: absolute;
+      bottom: 42px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: rgba(13, 16, 29, 0.58);
+      border: 1px solid rgba(223, 194, 141, 0.22);
+      color: rgba(240, 231, 213, 0.82);
+      font-family: var(--mono);
+      font-size: 0.67rem;
+      letter-spacing: 0.1em;
+      backdrop-filter: blur(6px);
+      pointer-events: none;
+    }
+    .stage-hud-left { left: 24px; }
+    .stage-hud-right { right: 24px; }
+
+    .stage-progress {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 3px;
+      background: rgba(240, 231, 213, 0.08);
+    }
+
+    /* ================= FLOATING SLIM PILL WORKSPACE ================= */
+    .float-workspace {
+      width: 100%;
+      max-width: 1340px;
+      margin: -30px auto 32px;
+      padding: 0 22px;
+      position: relative;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .float-ribbon {
+      background: rgba(246, 239, 224, 0.94);
+      backdrop-filter: blur(10px);
+      border-radius: 999px;
+      padding: 8px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 12px 32px rgba(13, 16, 29, 0.16);
+    }
+
+    .error-banner {
+      display: none;
+      margin: 0;
+      padding: 10px 16px;
+      background: rgba(184, 58, 45, 0.12);
+      border: none;
+      border-left: 4px solid var(--crimson);
+      border-radius: 12px;
+      color: var(--crimson);
+      font-family: var(--mono);
+      font-size: 0.82rem;
+    }
+    .error-banner.visible { display: block; }
+
+    .panel-card {
+      background: rgba(246, 239, 224, 0.86);
+      border: none;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 12px 34px rgba(33, 40, 66, 0.08);
+    }
+
+    .panel-head {
+      background: transparent;
+      border-bottom: 1px solid rgba(33, 40, 66, 0.08);
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--ink);
+    }
+
+    /* Full-width Slim Pill Table */
     .ledger-wrap {
-      flex: 1;
-      padding: 8px 28px 24px;
-      overflow-y: auto;
+      overflow-x: auto;
+      padding: 10px 12px 12px;
     }
 
     .ledger-head,
     .ledger-row {
       display: grid;
-      grid-template-columns: 36px 1.15fr 1.1fr 84px 104px 0.9fr 1.1fr;
+      grid-template-columns: 36px 1.2fr 1.25fr 92px 116px 0.95fr 1.2fr;
       align-items: center;
-      gap: 10px;
-      padding: 11px 10px;
-      border-bottom: 1px solid var(--sand-line);
+      gap: 12px;
+      padding: 9px 16px;
     }
 
     .ledger-head {
-      font-family: var(--mono);
-      font-size: 0.7rem;
-      letter-spacing: 0.08em;
+      background: transparent;
       color: var(--ink-muted);
+      font-family: var(--mono);
+      font-size: 0.64rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
       user-select: none;
+      border-bottom: none;
+      padding-bottom: 6px;
     }
-
     .ledger-head span[data-sort] { cursor: pointer; }
     .ledger-head span[data-sort]:hover { color: var(--ink); }
 
     .ledger-row {
       cursor: pointer;
-      border-left: 4px solid transparent;
-      transition: background 0.1s ease, border-color 0.1s ease;
+      border: none;
+      border-radius: 999px;
+      margin-bottom: 5px;
+      background: rgba(255, 255, 255, 0.52);
+      transition: transform 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
     }
-
+    .ledger-row:last-child { margin-bottom: 0; }
     .ledger-row:hover {
-      background: rgba(78, 104, 81, 0.10);
+      background: #FBF6EC;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px rgba(33, 40, 66, 0.07);
     }
-
     .ledger-row.selected {
-      background: var(--sand-sheet);
-      border-left-color: var(--crimson);
+      background: var(--navy);
+      color: var(--ivory);
+      box-shadow: 0 6px 20px rgba(33, 40, 66, 0.18);
+    }
+    .ledger-row.selected .idx-cell,
+    .ledger-row.selected .vendor-cell,
+    .ledger-row.selected .host-unknown,
+    .ledger-row.selected .status-active,
+    .ledger-row.selected .trust-none { color: var(--navy-muted); }
+    .ledger-row.selected .dot-active { background: var(--ivory); }
+    .ledger-row.selected .arp-clean,
+    .ledger-row.selected .trust-trusted {
+      background: rgba(240, 231, 213, 0.16);
+      color: var(--ivory);
+      border-color: transparent;
+    }
+    .ledger-row.selected .copy-micro {
+      border-color: rgba(240, 231, 213, 0.3);
+      color: var(--ivory);
     }
     .ledger-row.row-missing {
-      opacity: 0.72;
-      border-bottom-style: dashed;
+      opacity: 0.65;
     }
 
     .idx-cell {
       font-family: var(--mono);
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       color: var(--ink-muted);
     }
 
     .ip-cell, .mac-cell {
       font-family: var(--mono);
-      font-size: 0.88rem;
+      font-size: 0.84rem;
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       flex-wrap: wrap;
     }
 
     .role-tag {
-      font-size: 0.65rem;
+      font-size: 0.62rem;
       font-weight: 700;
       padding: 1px 5px;
-      border-radius: 2px;
+      border-radius: 3px;
       letter-spacing: 0.05em;
     }
     .tag-gw { background: var(--crimson); color: var(--on-crimson); }
-    .tag-you { background: var(--sage); color: var(--sand); }
+    .tag-you { background: var(--navy); color: var(--ivory); }
     .tag-rand { background: rgba(184, 58, 45, 0.14); color: var(--crimson); border: 1px solid rgba(184, 58, 45, 0.35); }
 
     .arp-pill {
       font-family: var(--mono);
-      font-size: 0.72rem;
+      font-size: 0.69rem;
       font-weight: 700;
       padding: 3px 8px;
-      border-radius: 3px;
+      border-radius: 999px;
       letter-spacing: 0.04em;
     }
-    .arp-clean { background: rgba(78, 104, 81, 0.16); color: var(--sage-deep); border: 1px solid rgba(78, 104, 81, 0.35); }
+    .arp-clean { background: rgba(33, 40, 66, 0.10); color: var(--ink); border: 1px solid rgba(33, 40, 66, 0.28); }
     .arp-warn { background: var(--crimson); color: var(--on-crimson); }
 
     .trust-pill {
       font-family: var(--mono);
-      font-size: 0.68rem;
+      font-size: 0.66rem;
       font-weight: 700;
       padding: 2px 6px;
       border-radius: 3px;
@@ -543,17 +666,17 @@
       display: inline-block;
       width: fit-content;
     }
-    .trust-trusted { background: rgba(78, 104, 81, 0.16); color: var(--sage-deep); border: 1px solid rgba(78, 104, 81, 0.35); }
+    .trust-trusted { background: rgba(33, 40, 66, 0.10); color: var(--ink); border: 1px solid rgba(33, 40, 66, 0.28); }
     .trust-new { background: rgba(184, 58, 45, 0.14); color: var(--crimson); border: 1px solid rgba(184, 58, 45, 0.45); }
     .trust-changed { background: var(--crimson); color: var(--on-crimson); }
-    .trust-missing { background: rgba(77, 87, 78, 0.14); color: var(--ink-muted); border: 1px dashed var(--sand-line); }
-    .trust-none { color: var(--ink-muted); font-family: var(--mono); font-size: 0.74rem; }
+    .trust-missing { background: rgba(83, 90, 115, 0.14); color: var(--ink-muted); border: 1px dashed var(--ivory-line); }
+    .trust-none { color: var(--ink-muted); font-family: var(--mono); font-size: 0.72rem; }
     .status-missing { color: var(--ink-muted); }
-    .dot-missing { background: var(--sand-line); }
+    .dot-missing { background: var(--ivory-line); }
 
     .vendor-cell {
       font-family: var(--mono);
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       color: var(--ink-muted);
       overflow: hidden;
       text-overflow: ellipsis;
@@ -562,13 +685,13 @@
 
     .status-label {
       font-family: var(--mono);
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       font-weight: 700;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
     }
-    .status-active { color: var(--sage-deep); }
+    .status-active { color: var(--navy); }
     .status-cached { color: var(--crimson); }
 
     .dot {
@@ -577,11 +700,11 @@
       border-radius: 50%;
       display: inline-block;
     }
-    .dot-active { background: var(--sage); }
+    .dot-active { background: var(--navy); }
     .dot-cached { background: var(--crimson); }
 
     .host-cell {
-      font-size: 0.9rem;
+      font-size: 0.86rem;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -591,10 +714,10 @@
     .copy-micro {
       opacity: 0;
       background: transparent;
-      border: 1px solid var(--sand-line);
+      border: 1px solid var(--ivory-line);
       color: var(--ink-muted);
       font-family: var(--mono);
-      font-size: 0.65rem;
+      font-size: 0.62rem;
       padding: 1px 5px;
       border-radius: 2px;
       cursor: pointer;
@@ -603,84 +726,332 @@
     .copy-micro:hover { border-color: var(--crimson); color: var(--crimson); }
 
     .empty-state {
-      padding: 56px 12px;
+      padding: 64px 18px;
       text-align: center;
       color: var(--ink-muted);
       font-family: var(--mono);
-      font-size: 0.88rem;
+      font-size: 0.84rem;
     }
 
-    @media (max-width: 720px) {
-      .ledger-head { display: none; }
-      .ledger-row {
-        grid-template-columns: 1fr 1fr;
-        gap: 6px;
-      }
-      .idx-cell { display: none; }
-    }
-
-    /* ================= CLICK-TO-REVEAL HOST INSPECTOR ================= */
-    .inspector-sheet {
+    /* Wire Tap View */
+    .wire-card {
       display: none;
-      background: var(--sand-sheet);
-      border-top: 2px solid var(--crimson);
-      padding: 16px 28px 20px;
+      padding: 18px;
+      font-family: var(--mono);
     }
-    .inspector-sheet.open { display: block; }
+    .wire-card.open { display: block; }
+    .wire-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .wire-select {
+      background: var(--ivory);
+      border: 1px solid var(--ivory-line);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      padding: 7px 12px;
+      border-radius: 999px;
+      min-width: 240px;
+      flex: 1;
+    }
+    .wire-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .wire-stat-box {
+      background: var(--navy);
+      color: var(--ivory);
+      border-radius: 12px;
+      padding: 11px 14px;
+    }
+    .wire-stat-box.alert-hot {
+      background: var(--crimson);
+    }
+    .wire-stat-label {
+      font-size: 0.63rem;
+      color: var(--navy-muted);
+      letter-spacing: 0.08em;
+      margin-bottom: 4px;
+    }
+    .wire-stat-box.alert-hot .wire-stat-label {
+      color: rgba(240, 231, 213, 0.85);
+    }
+    .wire-stat-val {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--ivory);
+    }
+    .wire-filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .wire-filter-select, .wire-filter-input {
+      background: rgba(255, 255, 255, 0.7);
+      border: 1px solid var(--ivory-line);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      outline: none;
+    }
+    .wire-filter-input { flex: 1; min-width: 180px; }
+    .wire-alert-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.72rem;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .wire-table-wrap {
+      max-height: 290px;
+      overflow-y: auto;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.48);
+    }
+    .wire-pkt-head, .wire-pkt-row {
+      display: grid;
+      grid-template-columns: 44px 72px 66px 145px 145px 52px 1fr;
+      gap: 8px;
+      align-items: center;
+      padding: 7px 12px;
+      font-size: 0.72rem;
+    }
+    .wire-pkt-head {
+      position: sticky;
+      top: 0;
+      background: var(--navy);
+      color: var(--ivory);
+      font-size: 0.64rem;
+      letter-spacing: 0.08em;
+      z-index: 2;
+    }
+    .wire-pkt-row {
+      cursor: pointer;
+      border-bottom: 1px solid rgba(33, 40, 66, 0.07);
+    }
+    .wire-pkt-row:hover { background: rgba(33, 40, 66, 0.06); }
+    .wire-pkt-row.selected { background: var(--navy); color: var(--ivory); }
+    .wire-pkt-row.pkt-alert { background: rgba(184, 58, 45, 0.14); color: var(--crimson); }
+    .wire-pkt-row.pkt-alert.selected { background: var(--crimson); color: var(--ivory); }
+    .wire-proto-pill {
+      display: inline-block;
+      font-size: 0.62rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(33, 40, 66, 0.12);
+      color: var(--ink);
+      text-align: center;
+    }
+    .wire-pkt-row.selected .wire-proto-pill { background: rgba(240, 231, 213, 0.22); color: var(--ivory); }
+    .wire-pkt-row.pkt-alert .wire-proto-pill { background: var(--crimson); color: var(--ivory); }
+    .wire-info-cell {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .wire-detail-box {
+      display: none;
+      margin-top: 12px;
+      background: var(--navy-deep);
+      color: var(--ivory);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .wire-detail-box.open { display: block; }
+    .wire-detail-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 0.74rem;
+    }
+    .wire-detail-alert {
+      background: rgba(184, 58, 45, 0.28);
+      border-left: 3px solid var(--crimson);
+      color: var(--ivory);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      margin-bottom: 8px;
+    }
+    .wire-payload-pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 0.72rem;
+      line-height: 1.45;
+      color: #F0E7D5;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    .stream-seg {
+      padding: 6px 9px;
+      border-radius: 8px;
+      margin-bottom: 6px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 0.71rem;
+      line-height: 1.42;
+    }
+    .stream-client { background: rgba(223, 194, 141, 0.14); border-left: 3px solid #DFC28D; }
+    .stream-server { background: rgba(143, 160, 191, 0.14); border-left: 3px solid #8FA0BF; }
+    .stream-alert { background: rgba(184, 58, 45, 0.28); border-left: 3px solid var(--crimson); }
 
-    .inspector-top {
+    /* Right Column Stack: Radar + Docked Inspector */
+    .right-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      position: sticky;
+      top: 78px;
+    }
+
+    .scope-panel {
+      background: radial-gradient(circle at 50% 48%, #202742 0%, #14182A 60%, #0D101D 100%);
+      color: var(--ivory);
+      border: none;
+      border-radius: 22px;
+      padding: 14px 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      box-shadow: 0 18px 44px rgba(13, 16, 29, 0.36);
+    }
+
+    .scope-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 12px;
+      font-family: var(--mono);
+      font-size: 0.66rem;
+      letter-spacing: 0.1em;
+      color: rgba(240, 231, 213, 0.72);
+    }
+
+    .scope-svg {
+      width: 100%;
+      height: 305px;
+      background: transparent;
+      border: none;
+      display: block;
+      overflow: hidden;
+      border-radius: 14px;
+    }
+
+    @keyframes atomPulse {
+      0%, 100% { opacity: 0.55; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.16); }
+    }
+    @keyframes atomSpinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .atom-halo {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: atomPulse 3.6s ease-in-out infinite;
+    }
+    .astrolabe-dial {
+      transform-origin: 480px 210px;
+      animation: atomSpinSlow 95s linear infinite;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .atom-halo, .astrolabe-dial { animation: none; }
+    }
+
+    .node-group { cursor: pointer; }
+    .node-group circle,
+    .node-group rect { transition: transform 0.16s ease, stroke-width 0.14s ease, filter 0.16s ease; transform-box: fill-box; transform-origin: center; }
+    .node-group:hover circle { transform: scale(1.22); }
+
+    /* Docked Host Inspector Card (hidden until host is selected) */
+    .inspector-sheet {
+      display: none;
+      background: #FBF6EC;
+      border: none;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 14px 36px rgba(33, 40, 66, 0.12);
+    }
+    .inspector-sheet.open {
+      display: block;
+    }
+
+    .inspector-content {
+      padding: 14px 16px 16px;
+    }
+
+    .inspector-top {
+      background: transparent;
+      border-bottom: 1px solid rgba(33, 40, 66, 0.08);
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
     }
 
     .inspector-title {
       font-family: var(--mono);
-      font-size: 0.88rem;
+      font-size: 0.8rem;
       font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 8px;
+      color: var(--ink);
     }
 
     .inspector-actions {
       display: flex;
-      gap: 8px;
+      flex-wrap: wrap;
+      gap: 5px;
       align-items: center;
     }
 
     .insp-btn {
-      background: var(--sand);
-      border: 1px solid var(--sand-line);
+      background: rgba(33, 40, 66, 0.08);
+      border: none;
       color: var(--ink);
       font-family: var(--mono);
-      font-size: 0.72rem;
-      padding: 4px 10px;
-      border-radius: 3px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
       cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease;
     }
-    .insp-btn:hover { border-color: var(--crimson); color: var(--crimson); }
-
-    .inspector-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 16px;
+    .insp-btn:hover:not(:disabled) { background: var(--navy); color: var(--ivory); }
+    .insp-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .insp-btn-primary {
+      background: var(--navy);
+      color: var(--ivory);
     }
-    @media (max-width: 780px) {
-      .inspector-grid { grid-template-columns: 1fr; }
+    .insp-btn-primary:hover:not(:disabled) {
+      background: var(--crimson);
     }
 
     .kv-list {
       display: grid;
-      grid-template-columns: 120px 1fr;
-      gap: 6px 10px;
-      font-size: 0.84rem;
-      align-content: start;
+      grid-template-columns: 108px 1fr;
+      gap: 5px 10px;
+      font-size: 0.8rem;
+      margin-bottom: 12px;
     }
     .kv-key {
       font-family: var(--mono);
-      font-size: 0.74rem;
+      font-size: 0.7rem;
       color: var(--ink-muted);
     }
     .kv-val {
@@ -689,21 +1060,22 @@
     }
 
     .json-well {
-      background: var(--sage-deep);
-      color: var(--sand);
+      background: var(--navy-deep);
+      color: var(--ivory);
       font-family: var(--mono);
-      font-size: 0.78rem;
-      padding: 12px;
-      border-radius: 4px;
+      font-size: 0.73rem;
+      padding: 10px 12px;
+      border-radius: 5px;
       margin: 0;
       overflow-x: auto;
-      line-height: 1.45;
+      line-height: 1.42;
+      max-height: 170px;
     }
 
     .ports-box {
-      margin-top: 12px;
+      margin-top: 14px;
       padding-top: 12px;
-      border-top: 1px solid var(--sand-line);
+      border-top: 1px solid var(--ivory-line);
       display: none;
     }
     .ports-box.open { display: block; }
@@ -713,23 +1085,23 @@
       align-items: center;
       margin-bottom: 8px;
       font-family: var(--mono);
-      font-size: 0.76rem;
+      font-size: 0.72rem;
     }
     .ports-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-      gap: 8px 12px;
+      gap: 8px;
       font-family: var(--mono);
-      font-size: 0.76rem;
+      font-size: 0.74rem;
     }
     .port-chip {
       display: flex;
       flex-direction: column;
-      gap: 4px;
-      padding: 8px 10px;
-      border: 1px solid var(--sand-line);
-      border-radius: 3px;
-      background: var(--sand);
+      gap: 5px;
+      padding: 9px 12px;
+      border: none;
+      border-radius: 10px;
+      background: rgba(33, 40, 66, 0.05);
     }
     .port-chip-top {
       display: flex;
@@ -739,156 +1111,129 @@
       white-space: nowrap;
     }
     .port-banner {
-      margin-top: 2px;
-      padding: 5px 8px;
-      border-radius: 3px;
-      background: var(--sage-deep);
-      color: var(--sand);
-      font-size: 0.74rem;
+      margin-top: 1px;
+      padding: 6px 9px;
+      border-radius: 7px;
+      background: var(--navy-deep);
+      color: var(--ivory);
+      font-size: 0.72rem;
       line-height: 1.35;
       word-break: break-word;
     }
     .port-banner-label {
-      color: var(--sage-muted);
-      font-size: 0.65rem;
+      color: var(--navy-muted);
+      font-size: 0.63rem;
       letter-spacing: 0.06em;
       margin-right: 6px;
       user-select: none;
     }
     .port-banner-note {
-      margin-top: 2px;
-      font-size: 0.7rem;
+      font-size: 0.69rem;
       color: var(--ink-muted);
       font-style: italic;
     }
-    .port-chip.open { border-color: var(--sage); border-width: 1.5px; }
-
-    .wire-card {
-      display: none;
-      margin-top: 16px;
-      padding: 18px 20px;
-      background: var(--sand-sheet);
-      border: 1px solid var(--sand-line);
-      border-radius: 4px;
-      font-family: var(--mono);
-    }
-    .wire-card.open { display: block; }
-    .wire-controls {
-      display: flex;
-      flex-wrap: wrap;
+    .port-chip.open { background: rgba(33, 40, 66, 0.09); }
+    .port-chip.flagged { background: rgba(184, 58, 45, 0.13); border-left: 3px solid var(--crimson); }
+    .port-chip.review { background: rgba(196, 152, 66, 0.16); border-left: 3px solid #9A7225; }
+    .risk-pill {
+      display: inline-flex;
       align-items: center;
-      gap: 10px;
-      margin-bottom: 16px;
-    }
-    .wire-select {
-      background: var(--sand);
-      border: 1px solid var(--sand-line);
-      color: var(--ink);
-      font-family: var(--mono);
-      font-size: 0.8rem;
-      padding: 6px 10px;
-      border-radius: 3px;
-      min-width: 280px;
-      max-width: 100%;
-    }
-    .wire-stats {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 12px;
-    }
-    .wire-stat-box {
-      background: var(--sand);
-      border: 1px solid var(--sand-line);
-      border-radius: 3px;
-      padding: 12px 14px;
-    }
-    .wire-stat-label {
-      font-size: 0.7rem;
-      color: var(--ink-muted);
-      margin-bottom: 4px;
-    }
-    .wire-stat-val {
-      font-size: 1.15rem;
+      gap: 4px;
+      width: fit-content;
+      font-size: 0.62rem;
       font-weight: 700;
-      color: var(--ink);
+      letter-spacing: 0.06em;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    .risk-flagged { background: var(--crimson); color: var(--on-crimson); }
+    .risk-review { background: rgba(154, 114, 37, 0.18); color: #6E4E12; }
+    .risk-clean { background: rgba(33, 40, 66, 0.12); color: var(--ink); }
+
+    .inspector-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 820px) {
+      .inspector-layout { grid-template-columns: 1fr; }
+      .float-ribbon { border-radius: 18px; }
+      .stage-hud-left, .stage-hud-right { bottom: 38px; font-size: 0.6rem; }
     }
   </style>
 </head>
 <body>
-  <div class="app-shell">
-    <!-- LEFT INSTRUMENT CONSOLE (#4E6851) -->
-    <aside class="spine">
-      <div>
-        <div class="spine-header">
-          <div>
-            <p class="kicker">NET // INSTRUMENT</p>
-            <h1>Universal Network Scanner</h1>
-          </div>
-          <span id="stateTag" class="state-tag">READY</span>
+  <div class="workbench-shell">
+    <!-- ================= SLEEK GLASS TOP COMMAND BAR ================= -->
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="2.2" fill="#FFF4D9"/>
+            <ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(-24 12 12)" stroke="#DFC28D" stroke-width="1.2"/>
+            <ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(36 12 12)" stroke="#F0E7D5" stroke-width="0.9" opacity="0.7"/>
+          </svg>
         </div>
-
-        <div class="scope-panel" style="margin-top: 16px;">
-          <div class="scope-bar">
-            <span>TOPOLOGY SCOPE</span>
-            <span id="scopeReadout">NO TARGET</span>
-          </div>
-          <svg id="radarSvg" class="scope-svg" viewBox="0 0 300 300" aria-label="Network topology scope"></svg>
-          <div class="scope-bar">
-            <span id="scopeLegend">● ACTIVE (SOLID)  ○ CACHED (DASHED)</span>
-            <span id="scopeOverflow"></span>
-          </div>
-        </div>
+        <h1>Wi-Fi Workbench</h1>
+        <span id="stateTag" class="state-tag">READY</span>
       </div>
 
-      <form id="scanForm" class="command-deck">
-        <div class="cidr-row">
-          <div class="cidr-wrap">
-            <input id="targetInput" type="text" placeholder="192.168.1.0/24" required />
-            <button id="resetCidrBtn" class="reset-btn" type="button" title="Reset to detected subnet">↻</button>
-          </div>
-          <button id="scanBtn" class="scan-btn" type="submit">SCAN</button>
+      <form id="scanForm" class="command-bar">
+        <div class="cidr-wrap">
+          <input id="targetInput" type="text" placeholder="192.168.1.0/24" required />
+          <button id="resetCidrBtn" class="reset-btn" type="button" title="Reset to detected subnet">↻</button>
         </div>
-
-        <div class="baseline-deck-row">
-          <button id="trustLanBtn" class="trust-btn" type="button" disabled title="Save current LAN devices as baseline.json">TRUST CURRENT LAN</button>
-          <button id="clearBaselineBtn" class="clear-base-btn" type="button" title="Clear saved baseline.json">CLEAR</button>
-        </div>
-
+        <button id="scanBtn" class="scan-btn" type="submit">SCAN</button>
+        <button id="trustLanBtn" class="trust-btn" type="button" disabled title="Save current LAN devices as baseline.json">TRUST LAN</button>
+        <button id="clearBaselineBtn" class="clear-base-btn" type="button" title="Clear saved baseline.json">CLEAR</button>
         <button id="paramsToggleBtn" class="params-toggle" type="button">
-          <span>⚙ Parameters &amp; Export</span>
+          <span>⚙ Options</span>
           <span id="paramsArrow">▾</span>
         </button>
-
-        <div id="paramsTray" class="params-tray">
-          <div class="param-grid">
-            <div class="param-field">
-              <label for="workersInput">WORKERS</label>
-              <input id="workersInput" type="number" min="1" max="512" value="64" />
-            </div>
-            <div class="param-field">
-              <label for="timeoutInput">TIMEOUT (S)</label>
-              <input id="timeoutInput" type="number" min="0.1" max="10" step="0.1" value="0.5" />
-            </div>
-          </div>
-          <label class="check-item">
-            <input id="pingOnlyCheck" type="checkbox" />
-            ICMP ping only (skip TCP probes)
-          </label>
-          <label class="check-item">
-            <input id="forceCheck" type="checkbox" />
-            Allow large subnets (&gt; 4096 hosts)
-          </label>
-          <div class="export-row">
-            <button id="exportJsonBtn" class="export-btn" type="button" disabled>EXPORT JSON</button>
-            <button id="exportCsvBtn" class="export-btn" type="button" disabled>EXPORT CSV</button>
-          </div>
-        </div>
       </form>
-    </aside>
+    </header>
 
-    <!-- RIGHT EDITORIAL CANVAS (#DCC9A9) -->
-    <main class="canvas">
-      <div class="telemetry-strip">
+    <!-- Collapsible Parameters & Export Ribbon -->
+    <div id="paramsTray" class="params-tray">
+      <div class="param-grid">
+        <div class="param-field">
+          <label for="workersInput">WORKERS</label>
+          <input id="workersInput" type="number" min="1" max="512" value="64" />
+        </div>
+        <div class="param-field">
+          <label for="timeoutInput">TIMEOUT (S)</label>
+          <input id="timeoutInput" type="number" min="0.1" max="10" step="0.1" value="0.5" />
+        </div>
+        <label class="check-item">
+          <input id="pingOnlyCheck" type="checkbox" />
+          ICMP ping only
+        </label>
+        <label class="check-item">
+          <input id="forceCheck" type="checkbox" />
+          Allow &gt; 4096 hosts
+        </label>
+      </div>
+      <div class="export-row">
+        <button id="exportJsonBtn" class="export-btn" type="button" disabled>EXPORT JSON</button>
+        <button id="exportCsvBtn" class="export-btn" type="button" disabled>EXPORT CSV</button>
+      </div>
+    </div>
+
+    <!-- ================= FULLSCREEN CELESTIAL HERO STAGE ================= -->
+    <section class="celestial-stage" aria-label="Celestial network topology">
+      <svg id="radarSvg" class="scope-svg" viewBox="0 0 960 420" aria-label="Celestial atomic network topology"></svg>
+      <div class="stage-hud-left">CELESTIAL TOPOLOGY · <span id="scopeReadout">NO TARGET</span></div>
+      <div class="stage-hud-right"><span id="scopeLegend">✦ ACTIVE  ◌ CACHED  ◉ ALERT / GW</span> <span id="scopeOverflow"></span></div>
+      <div class="stage-progress">
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+    </section>
+
+    <!-- ================= FLOATING SLIM PILL WORKSPACE ================= -->
+    <main class="float-workspace">
+      <!-- Floating KPI & Filter Pill Dock -->
+      <div class="float-ribbon">
         <div id="telemetryReadout" class="metrics-inline">
           <span class="metric-item"><strong id="mTotal">0</strong>HOSTS</span>
           <span class="metric-item metric-active"><strong id="mActive">0</strong>ACTIVE</span>
@@ -910,73 +1255,125 @@
             <button id="wireTabBtn" class="mode-tab" data-filter="wire" type="button">WIRE TAP</button>
           </div>
         </div>
-
-        <div class="progress-track">
-          <div id="progressFill" class="progress-fill"></div>
-        </div>
       </div>
 
       <div id="errorBanner" class="error-banner"></div>
 
-      <div class="ledger-wrap">
-        <div id="ledgerHead" class="ledger-head">
-          <span>#</span>
-          <span data-sort="ip">IP ADDRESS ↕</span>
-          <span data-sort="mac">MAC ADDRESS ↕</span>
-          <span data-sort="status">STATUS ↕</span>
-          <span data-sort="baseline_status">BASELINE ↕</span>
-          <span data-sort="vendor">VENDOR ↕</span>
-          <span data-sort="hostname">HOSTNAME ↕</span>
-        </div>
-        <div id="ledgerBody">
-          <div class="empty-state">Awaiting subnet sweep — press SCAN on the console.</div>
-        </div>
-
-        <div id="wireCard" class="wire-card">
-          <div class="wire-controls">
-            <select id="wireIfaceSelect" class="wire-select" title="Network Interface"></select>
-            <button id="wireStartBtn" class="insp-btn" type="button">Start Capture</button>
-            <button id="wireStopBtn" class="insp-btn" type="button" disabled>Stop</button>
+      <!-- Full-Width Slim Pill Host Table / Wire Tap -->
+      <section class="panel-card">
+        <div class="ledger-wrap">
+          <div id="ledgerHead" class="ledger-head">
+            <span>#</span>
+            <span data-sort="ip">IP ADDRESS ↕</span>
+            <span data-sort="mac">MAC ADDRESS ↕</span>
+            <span data-sort="status">STATUS ↕</span>
+            <span data-sort="baseline_status">BASELINE ↕</span>
+            <span data-sort="vendor">VENDOR ↕</span>
+            <span data-sort="hostname">HOSTNAME ↕</span>
           </div>
-          <div class="wire-stats">
-            <div class="wire-stat-box">
-              <div class="wire-stat-label">STATUS</div>
-              <div id="wireStatusVal" class="wire-stat-val">STOPPED</div>
+          <div id="ledgerBody">
+            <div class="empty-state">Awaiting subnet sweep — press SCAN in the command bar above.</div>
+          </div>
+
+          <div id="wireCard" class="wire-card">
+            <div class="wire-controls">
+              <select id="wireIfaceSelect" class="wire-select" title="Network Interface"></select>
+              <button id="wireStartBtn" class="insp-btn insp-btn-primary" type="button">Start Capture</button>
+              <button id="wireStopBtn" class="insp-btn" type="button" disabled>Stop</button>
+              <button id="wireImportBtn" class="insp-btn" type="button">Open .pcap</button>
+              <input id="wirePcapInput" type="file" accept=".pcap,.cap" style="display:none" />
+              <button id="wireExportBtn" class="insp-btn" type="button">Export .pcap</button>
+              <button id="wireClearBtn" class="insp-btn" type="button">Clear</button>
             </div>
-            <div class="wire-stat-box">
-              <div class="wire-stat-label">PACKETS CAPTURED</div>
-              <div id="wireCountVal" class="wire-stat-val">0</div>
+            <div class="wire-stats">
+              <div class="wire-stat-box">
+                <div class="wire-stat-label">STATUS</div>
+                <div id="wireStatusVal" class="wire-stat-val">STOPPED</div>
+              </div>
+              <div class="wire-stat-box">
+                <div class="wire-stat-label">PACKETS</div>
+                <div id="wireCountVal" class="wire-stat-val">0</div>
+              </div>
+              <div class="wire-stat-box">
+                <div class="wire-stat-label">TOTAL BYTES</div>
+                <div id="wireBytesVal" class="wire-stat-val">0 B</div>
+              </div>
+              <div class="wire-stat-box">
+                <div class="wire-stat-label">LAST FRAME</div>
+                <div id="wireLastVal" class="wire-stat-val">—</div>
+              </div>
+              <div id="wireAlertBox" class="wire-stat-box">
+                <div class="wire-stat-label">CLEARTEXT ALERTS</div>
+                <div id="wireAlertsVal" class="wire-stat-val">0</div>
+              </div>
             </div>
-            <div class="wire-stat-box">
-              <div class="wire-stat-label">TOTAL BYTES</div>
-              <div id="wireBytesVal" class="wire-stat-val">0 B</div>
+            <div class="wire-filter-row">
+              <select id="wireProtoFilter" class="wire-filter-select" title="Protocol Filter">
+                <option value="all">ALL PROTOCOLS</option>
+                <option value="TCP">TCP</option>
+                <option value="HTTP">HTTP</option>
+                <option value="FTP">FTP</option>
+                <option value="Telnet">Telnet</option>
+                <option value="SSH">SSH</option>
+                <option value="TLS">TLS</option>
+                <option value="UDP">UDP</option>
+                <option value="DNS">DNS</option>
+                <option value="ARP">ARP</option>
+                <option value="ICMP">ICMP</option>
+              </select>
+              <input id="wireSearchInput" class="wire-filter-input" type="text" placeholder="Filter IP, port, info, payload..." />
+              <label class="wire-alert-toggle">
+                <input id="wireAlertsOnly" type="checkbox" />
+                Alerts only
+              </label>
             </div>
-            <div class="wire-stat-box">
-              <div class="wire-stat-label">LAST FRAME</div>
-              <div id="wireLastVal" class="wire-stat-val">—</div>
+            <div class="wire-table-wrap">
+              <div class="wire-pkt-head">
+                <span>#</span>
+                <span>TIME</span>
+                <span>PROTO</span>
+                <span>SOURCE</span>
+                <span>DESTINATION</span>
+                <span>LEN</span>
+                <span>INFO</span>
+              </div>
+              <div id="wirePacketsBody">
+                <div class="empty-state" style="padding:28px 12px;">No packets yet — press Start Capture or Open .pcap.</div>
+              </div>
+            </div>
+            <div id="wireDetailBox" class="wire-detail-box">
+              <div class="wire-detail-top">
+                <span id="wireDetailTitle">Packet Payload</span>
+                <div style="display:flex;gap:6px;">
+                  <button id="wireStreamBtn" class="insp-btn" type="button" style="display:none;background:rgba(240,231,213,0.16);color:#F0E7D5;">Follow TCP Stream</button>
+                  <button id="wireDetailClose" class="insp-btn" type="button" style="background:rgba(240,231,213,0.12);color:#F0E7D5;">×</button>
+                </div>
+              </div>
+              <div id="wireDetailBody"></div>
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
+      <!-- Click-to-Reveal Host Inspector (hidden until click) -->
       <section id="inspectorSheet" class="inspector-sheet" aria-live="polite">
         <div class="inspector-top">
-          <div class="inspector-title">
-            <span id="inspTitle">Host Inspector</span>
-          </div>
+          <span id="inspTitle" class="inspector-title">Host Inspector</span>
           <div class="inspector-actions">
-            <button id="inspPortsBtn" class="insp-btn" type="button">Check Ports</button>
-            <button id="inspCopyIp" class="insp-btn" type="button">Copy IP</button>
-            <button id="inspCopyMac" class="insp-btn" type="button">Copy MAC</button>
-            <button id="inspCopyJson" class="insp-btn" type="button">Copy JSON</button>
+            <button id="inspPortsBtn" class="insp-btn insp-btn-primary" type="button">Check Ports</button>
+            <button id="inspCopyIp" class="insp-btn" type="button">IP</button>
+            <button id="inspCopyMac" class="insp-btn" type="button">MAC</button>
+            <button id="inspCopyJson" class="insp-btn" type="button">JSON</button>
             <button id="inspClose" class="insp-btn" type="button">×</button>
           </div>
         </div>
-        <div class="inspector-grid">
-          <div id="inspKv" class="kv-list"></div>
-          <pre id="inspJson" class="json-well"></pre>
+        <div class="inspector-content">
+          <div class="inspector-layout">
+            <div id="inspKv" class="kv-list"></div>
+            <pre id="inspJson" class="json-well"></pre>
+          </div>
+          <div id="inspPortsBox" class="ports-box"></div>
         </div>
-        <div id="inspPortsBox" class="ports-box"></div>
       </section>
     </main>
   </div>
@@ -1002,6 +1399,9 @@
       scanning: false,
       portReports: {},
       wirePollTimer: null,
+      wirePackets: [],
+      selectedWireSeq: null,
+      selectedStreamKey: null,
     };
 
     const el = {
@@ -1050,6 +1450,21 @@
       wireCountVal: document.getElementById("wireCountVal"),
       wireBytesVal: document.getElementById("wireBytesVal"),
       wireLastVal: document.getElementById("wireLastVal"),
+      wireAlertBox: document.getElementById("wireAlertBox"),
+      wireAlertsVal: document.getElementById("wireAlertsVal"),
+      wireImportBtn: document.getElementById("wireImportBtn"),
+      wirePcapInput: document.getElementById("wirePcapInput"),
+      wireExportBtn: document.getElementById("wireExportBtn"),
+      wireClearBtn: document.getElementById("wireClearBtn"),
+      wireProtoFilter: document.getElementById("wireProtoFilter"),
+      wireSearchInput: document.getElementById("wireSearchInput"),
+      wireAlertsOnly: document.getElementById("wireAlertsOnly"),
+      wirePacketsBody: document.getElementById("wirePacketsBody"),
+      wireDetailBox: document.getElementById("wireDetailBox"),
+      wireDetailTitle: document.getElementById("wireDetailTitle"),
+      wireDetailBody: document.getElementById("wireDetailBody"),
+      wireStreamBtn: document.getElementById("wireStreamBtn"),
+      wireDetailClose: document.getElementById("wireDetailClose"),
     };
 
     function ipToNum(ip) {
@@ -1174,50 +1589,171 @@
     }
 
     function renderRadar() {
-      const cx = 150, cy = 150;
-      const visible = state.devices.slice(0, 28);
+      const W = 960, H = 420;
+      const cx = W / 2, cy = H / 2;
+      el.radarSvg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+
+      const visible = state.devices.slice(0, 24);
       const overflow = Math.max(0, state.devices.length - visible.length);
-      el.scopeOverflow.textContent = overflow ? `+${overflow} MORE` : "";
+      el.scopeOverflow.textContent = overflow ? `· +${overflow} MORE` : "";
 
-      let svg = `
-        <circle cx="${cx}" cy="${cy}" r="118" fill="none" stroke="#648067" stroke-width="0.8" stroke-dasharray="3 3"/>
-        <circle cx="${cx}" cy="${cy}" r="74" fill="none" stroke="#648067" stroke-width="0.8"/>
-        <line x1="${cx}" y1="16" x2="${cx}" y2="284" stroke="#648067" stroke-width="0.6" opacity="0.6"/>
-        <line x1="16" y1="${cy}" x2="284" y2="${cy}" stroke="#648067" stroke-width="0.6" opacity="0.6"/>
-      `;
+      const peers = visible.filter((d) => d.ip !== state.gatewayIp);
 
-      const radial = visible.filter((d) => d.ip !== state.gatewayIp);
-      radial.forEach((d, idx) => {
-        const angle = (idx / Math.max(1, radial.length)) * Math.PI * 2 - Math.PI / 2;
-        const radius = d.status === "active" ? 76 + (idx % 2) * 32 : 112;
-        const x = cx + Math.cos(angle) * radius;
-        const y = cy + Math.sin(angle) * radius;
-        const isSel = state.selectedIp === d.ip || state.hoveredIp === d.ip;
-        const isActive = d.status === "active";
-        const isBaselineAlert = d.baseline_status === "NEW" || d.baseline_status === "MAC_CHANGED";
+      let svg = `<defs>
+        <radialGradient id="coreBloom" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#FFF5DE" stop-opacity="0.98"/>
+          <stop offset="16%" stop-color="#DFC28D" stop-opacity="0.58"/>
+          <stop offset="46%" stop-color="#DFC28D" stop-opacity="0.14"/>
+          <stop offset="100%" stop-color="#DFC28D" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="alertBloom" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#F0E7D5" stop-opacity="0.92"/>
+          <stop offset="28%" stop-color="#B83A2D" stop-opacity="0.72"/>
+          <stop offset="100%" stop-color="#B83A2D" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="nebulaWash" cx="56%" cy="38%" r="58%">
+          <stop offset="0%" stop-color="#4B628A" stop-opacity="0.28"/>
+          <stop offset="55%" stop-color="#212842" stop-opacity="0.12"/>
+          <stop offset="100%" stop-color="#0B0E1A" stop-opacity="0"/>
+        </radialGradient>
+      </defs>`;
 
-        const lineColor = (isSel || isBaselineAlert) ? "#B83A2D" : (isActive ? "#DCC9A9" : "#C48A5A");
-        const dash = isActive ? "" : 'stroke-dasharray="4 3"';
-        const dotFill = isSel ? "#B83A2D" : (isBaselineAlert ? "#B83A2D" : (isActive ? "#DCC9A9" : "#374B3A"));
-        const dotStroke = (isSel || isBaselineAlert) ? "#F7EFE1" : "#DCC9A9";
-        const r = isSel ? 7 : (isBaselineAlert ? 6 : 5);
+      svg += `<rect width="${W}" height="${H}" fill="url(#nebulaWash)"/>`;
 
-        svg += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${lineColor}" stroke-width="${isSel ? 1.8 : 1}" ${dash} opacity="${isSel ? 1 : 0.72}"/>`;
-        svg += `
-          <g class="node-group" data-ip="${escapeHtml(d.ip)}">
-            <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${dotFill}" stroke="${dotStroke}" stroke-width="1.6"/>
-            <title>${escapeHtml(d.ip)} · ${escapeHtml(d.hostname)}</title>
-          </g>
-        `;
+      // Deterministic wide starfield
+      let seed = 1337;
+      const rand = () => {
+        seed = (seed * 16807) % 2147483647;
+        return (seed - 1) / 2147483646;
+      };
+      for (let i = 0; i < 110; i++) {
+        const sx = (rand() * W).toFixed(1);
+        const sy = (rand() * H).toFixed(1);
+        const sr = (0.45 + rand() * 1.1).toFixed(2);
+        const so = (0.12 + rand() * 0.48).toFixed(2);
+        svg += `<circle cx="${sx}" cy="${sy}" r="${sr}" fill="#F0E7D5" opacity="${so}"/>`;
+      }
+
+      // Vertical meridian axis & horizon crosshair
+      svg += `<line x1="${cx}" y1="12" x2="${cx}" y2="${H - 12}" stroke="#DFC28D" stroke-width="0.75" opacity="0.48"/>`;
+      svg += `<line x1="60" y1="${cy}" x2="${W - 60}" y2="${cy}" stroke="#DFC28D" stroke-width="0.45" opacity="0.20"/>`;
+      for (let ty = 30; ty <= H - 30; ty += 16) {
+        svg += `<line x1="${cx - 4}" y1="${ty}" x2="${cx + 4}" y2="${ty}" stroke="#DFC28D" stroke-width="0.45" opacity="0.26"/>`;
+      }
+
+      // Concentric astrolabe rings
+      const rings = [
+        { r: 42,  o: 0.44, sw: 0.75, dash: "" },
+        { r: 74,  o: 0.30, sw: 0.6,  dash: "2 4" },
+        { r: 112, o: 0.36, sw: 0.8,  dash: "" },
+        { r: 152, o: 0.30, sw: 0.85, dash: "" },
+        { r: 186, o: 0.24, sw: 0.7,  dash: "3 5" },
+      ];
+      rings.forEach((rg) => {
+        svg += `<circle cx="${cx}" cy="${cy}" r="${rg.r}" fill="none" stroke="#DFC28D" stroke-width="${rg.sw}" opacity="${rg.o}" ${rg.dash ? `stroke-dasharray="${rg.dash}"` : ""}/>`;
       });
 
-      const gwSelected = state.gatewayIp && state.selectedIp === state.gatewayIp;
+      // Slowly rotating outer degree dial
+      svg += `<g class="astrolabe-dial">`;
+      for (let deg = 0; deg < 360; deg += 10) {
+        const rad = (deg * Math.PI) / 180;
+        const inner = deg % 30 === 0 ? 178 : 183;
+        const outer = 190;
+        const x1 = cx + Math.cos(rad) * inner;
+        const y1 = cy + Math.sin(rad) * inner;
+        const x2 = cx + Math.cos(rad) * outer;
+        const y2 = cy + Math.sin(rad) * outer;
+        svg += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#DFC28D" stroke-width="${deg % 30 === 0 ? 0.9 : 0.45}" opacity="${deg % 30 === 0 ? 0.50 : 0.24}"/>`;
+      }
+      svg += `</g>`;
+
+      // Wide sweeping tilted elliptical orbits
+      const ellipses = [
+        { rx: 320, ry: 92,  rot: -14, o: 0.48, sw: 0.9,  color: "#DFC28D", dash: "" },
+        { rx: 280, ry: 118, rot: 22,  o: 0.36, sw: 0.75, color: "#F0E7D5", dash: "" },
+        { rx: 220, ry: 78,  rot: -44, o: 0.28, sw: 0.65, color: "#DFC28D", dash: "3 5" },
+      ];
+      ellipses.forEach((elx) => {
+        svg += `<ellipse cx="${cx}" cy="${cy}" rx="${elx.rx}" ry="${elx.ry}" transform="rotate(${elx.rot} ${cx} ${cy})" fill="none" stroke="${elx.color}" stroke-width="${elx.sw}" opacity="${elx.o}" ${elx.dash ? `stroke-dasharray="${elx.dash}"` : ""}/>`;
+      });
+
+      // Graceful golden Bezier spiral arcs radiating from the nucleus
+      svg += `<path d="M ${cx} ${cy} C ${cx - 120} ${cy - 76}, ${cx - 210} ${cy + 98}, ${cx + 42} ${cy + 178}" fill="none" stroke="#DFC28D" stroke-width="1" opacity="0.48"/>`;
+      svg += `<path d="M ${cx} ${cy} C ${cx + 128} ${cy + 62}, ${cx + 225} ${cy - 102}, ${cx - 38} ${cy - 178}" fill="none" stroke="#DFC28D" stroke-width="0.85" opacity="0.38"/>`;
+
+      const ellipsePoint = (elx, theta) => {
+        const rad = (elx.rot * Math.PI) / 180;
+        const ex = elx.rx * Math.cos(theta);
+        const ey = elx.ry * Math.sin(theta);
+        return {
+          x: cx + ex * Math.cos(rad) - ey * Math.sin(rad),
+          y: cy + ex * Math.sin(rad) + ey * Math.cos(rad),
+        };
+      };
+
+      const buckets = [[], [], []];
+      peers.forEach((d, idx) => {
+        const isAlert = d.baseline_status === "NEW" || d.baseline_status === "MAC_CHANGED";
+        if (isAlert) buckets[0].push(d);
+        else if (d.status !== "active") buckets[2].push(d);
+        else buckets[idx % 2].push(d);
+      });
+
+      buckets.forEach((list, sIdx) => {
+        const elx = ellipses[sIdx];
+        const count = list.length;
+        list.forEach((d, i) => {
+          const theta = (i / Math.max(1, count)) * Math.PI * 2 + sIdx * 0.9 - 0.55;
+          const pt = ellipsePoint(elx, theta);
+          const isSel = state.selectedIp === d.ip || state.hoveredIp === d.ip;
+          const isActive = d.status === "active";
+          const isAlert = d.baseline_status === "NEW" || d.baseline_status === "MAC_CHANGED";
+          const role = roleFor(d.ip);
+          const shortHost = d.hostname && d.hostname !== "Unknown" ? d.hostname.split(".")[0] : d.ip;
+          const accent = (isSel || isAlert) ? "#B83A2D" : (isActive ? "#DFC28D" : "#8FA0BF");
+          const coreDot = (isSel || isAlert) ? "#F0E7D5" : (isActive ? "#FFF4D9" : "#9EB0CE");
+          const reticleR = isSel ? 17 : (isAlert ? 15 : (role === "YOU" ? 13.5 : 11));
+          const titleLine = role === "YOU" ? `${d.ip} · YOU` : (isAlert ? `${d.ip} · ALERT` : d.ip);
+          const labelX = pt.x + (pt.x >= cx ? reticleR + 9 : -(reticleR + 9));
+          const anchor = pt.x >= cx ? "start" : "end";
+
+          if (isSel || isAlert) {
+            svg += `<path d="M ${cx} ${cy} Q ${((cx + pt.x) / 2 + 18).toFixed(1)} ${((cy + pt.y) / 2 - 20).toFixed(1)}, ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}" fill="none" stroke="#B83A2D" stroke-width="1.3" opacity="0.88" stroke-dasharray="4 3"/>`;
+          }
+
+          svg += `
+            <g class="node-group" data-ip="${escapeHtml(d.ip)}">
+              <circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${reticleR + 10}" fill="url(#${(isSel || isAlert) ? "alertBloom" : "coreBloom"})" opacity="${isSel ? 0.96 : (isActive ? 0.60 : 0.28)}"/>
+              <circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${reticleR}" fill="none" stroke="${accent}" stroke-width="${isSel ? 1.4 : 0.9}" opacity="${isActive || isSel || isAlert ? 0.9 : 0.58}" ${isActive || isSel || isAlert ? "" : 'stroke-dasharray="2 3"'}/>
+              <circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${reticleR - 4}" fill="none" stroke="${accent}" stroke-width="0.5" opacity="0.52"/>
+              <line x1="${(pt.x - reticleR - 4).toFixed(1)}" y1="${pt.y.toFixed(1)}" x2="${(pt.x - reticleR + 2).toFixed(1)}" y2="${pt.y.toFixed(1)}" stroke="${accent}" stroke-width="0.7" opacity="0.72"/>
+              <line x1="${(pt.x + reticleR - 2).toFixed(1)}" y1="${pt.y.toFixed(1)}" x2="${(pt.x + reticleR + 4).toFixed(1)}" y2="${pt.y.toFixed(1)}" stroke="${accent}" stroke-width="0.7" opacity="0.72"/>
+              <circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${isSel ? 5 : 3.8}" fill="${coreDot}"/>
+              <text x="${labelX.toFixed(1)}" y="${(pt.y - 1).toFixed(1)}" text-anchor="${anchor}" fill="${isSel || isAlert || role === "YOU" ? "#FFF4D9" : "#DFC28D"}" font-family="monospace" font-size="10.5" font-weight="${role === "YOU" || isSel || isAlert ? "700" : "500"}" letter-spacing="0.04em">${escapeHtml(titleLine)}</text>
+              <text x="${labelX.toFixed(1)}" y="${(pt.y + 11).toFixed(1)}" text-anchor="${anchor}" fill="#B6BFCF" font-family="monospace" font-size="8.5" opacity="0.82">${escapeHtml(shortHost)}</text>
+              <title>${escapeHtml(d.ip)} · ${escapeHtml(d.hostname)} (${escapeHtml(d.status)})</title>
+            </g>
+          `;
+        });
+      });
+
+      // Central radiant Gateway Nucleus
+      const gwSelected = state.gatewayIp && (state.selectedIp === state.gatewayIp || state.hoveredIp === state.gatewayIp);
+      const gwSub = state.gatewayIp ? `GATEWAY · ${state.gatewayIp}` : "GATEWAY";
       svg += `
         <g class="node-group" data-ip="${escapeHtml(state.gatewayIp || "")}">
-          <circle cx="${cx}" cy="${cy}" r="${gwSelected ? 11 : 9}" fill="#B83A2D" stroke="#F7EFE1" stroke-width="2"/>
-          <text x="${cx}" y="${cy + 22}" text-anchor="middle" fill="#DCC9A9" font-family="monospace" font-size="9">${escapeHtml(state.gatewayIp || "LAN")}</text>
+          <circle cx="${cx}" cy="${cy}" r="66" fill="url(#${gwSelected ? "alertBloom" : "coreBloom"})" class="atom-halo"/>
+          <circle cx="${cx}" cy="${cy}" r="30" fill="none" stroke="${gwSelected ? "#B83A2D" : "#DFC28D"}" stroke-width="0.95" opacity="0.82"/>
+          <circle cx="${cx}" cy="${cy}" r="21" fill="none" stroke="${gwSelected ? "#F0E7D5" : "#DFC28D"}" stroke-width="0.7" stroke-dasharray="2 3" opacity="0.88"/>
+          <circle cx="${cx}" cy="${cy}" r="9.5" fill="${gwSelected ? "#B83A2D" : "#FFF4D9"}" stroke="#F0E7D5" stroke-width="1.2"/>
+          <text x="${cx}" y="${cy + 43}" text-anchor="middle" fill="#F0E7D5" font-family="monospace" font-size="9.5" font-weight="700" letter-spacing="0.1em">${escapeHtml(gwSub)}</text>
+          <title>Gateway · ${escapeHtml(state.gatewayIp || "LAN")}</title>
         </g>
       `;
+
+      if (!peers.length) {
+        svg += `<text x="${cx}" y="${cy + 78}" text-anchor="middle" fill="#DFC28D" font-family="monospace" font-size="10" opacity="0.76" letter-spacing="0.12em">PRESS SCAN TO ILLUMINATE ORBITS</text>`;
+      }
 
       el.radarSvg.innerHTML = svg;
 
@@ -1259,7 +1795,7 @@
         el.ledgerBody.innerHTML = `<div class="empty-state">${
           hasAny
             ? "No hosts match the current search or filter."
-            : "Awaiting subnet sweep — press SCAN on the console."
+            : "Awaiting subnet sweep — press SCAN in the command bar above."
         }</div>`;
         return;
       }
@@ -1380,8 +1916,16 @@
       const BANNER_SKIP_PORTS = new Set([443, 445, 3389]);
       const rowsHtml = (report.ports || []).map((p) => {
         const isOpen = p.state === "OPEN";
-        const chipCls = isOpen ? "port-chip open" : "port-chip";
+        const risk = isOpen ? (p.risk || "CLEAN") : "NONE";
+        const riskCls = risk === "FLAGGED" ? "flagged" : (risk === "REVIEW" ? "review" : "");
+        const chipCls = isOpen ? `port-chip open ${riskCls}` : "port-chip";
         const stateCls = isOpen ? "status-active" : "status-missing";
+        let riskHtml = "";
+        if (isOpen) {
+          const pillCls = risk === "FLAGGED" ? "risk-pill risk-flagged" : (risk === "REVIEW" ? "risk-pill risk-review" : "risk-pill risk-clean");
+          const noteText = p.risk_note ? ` · ${escapeHtml(p.risk_note)}` : "";
+          riskHtml = `<span class="${pillCls}">${escapeHtml(risk)}${noteText}</span>`;
+        }
         let bannerHtml = "";
         if (p.banner) {
           bannerHtml = `<div class="port-banner"><span class="port-banner-label">BANNER</span>${escapeHtml(p.banner)}</div>`;
@@ -1396,15 +1940,18 @@
               <span><strong>${p.port}/tcp</strong> ${escapeHtml(p.service)}</span>
               <span class="${stateCls}">${escapeHtml(p.state)} · ${Number(p.latency_ms).toFixed(1)}ms</span>
             </div>
+            ${riskHtml}
             ${bannerHtml}
           </div>
         `;
       }).join("");
 
+      const expRating = (report.exposure && report.exposure.rating) || "CLEAN";
+      const sumCls = expRating === "FLAGGED" ? "arp-pill arp-warn" : (expRating === "REVIEW" ? "risk-pill risk-review" : "arp-pill arp-clean");
       el.inspPortsBox.innerHTML = `
         <div class="ports-head">
-          <span><strong>TCP PORT &amp; BANNER CHECK (8 PORTS)</strong></span>
-          <span class="arp-pill arp-clean">${escapeHtml(report.summary)}</span>
+          <span><strong>TCP PORT, BANNER &amp; EXPOSURE CHECK (8 PORTS)</strong></span>
+          <span class="${sumCls}">${escapeHtml(report.summary)}</span>
         </div>
         <div class="ports-grid">${rowsHtml}</div>
       `;
@@ -1436,6 +1983,7 @@
 
     function closeInspector() {
       state.selectedIp = null;
+      el.inspTitle.textContent = "Host Inspector";
       el.inspectorSheet.classList.remove("open");
       renderLedger();
       renderRadar();
@@ -1531,6 +2079,7 @@
       clearError();
       state.scanning = true;
       state.selectedIp = null;
+      el.inspTitle.textContent = "Host Inspector";
       el.inspectorSheet.classList.remove("open");
       el.scanBtn.disabled = true;
       el.scanBtn.textContent = "...";
@@ -1689,16 +2238,85 @@
     }
 
     function renderWireStatus(snap) {
-      el.wireStatusVal.textContent = snap.running ? "CAPTURING" : "STOPPED";
-      el.wireStatusVal.style.color = snap.running ? "var(--sage-deep)" : "var(--ink)";
+      el.wireStatusVal.textContent = snap.running ? "CAPTURING" : (snap.source && snap.source !== "live" ? "PCAP" : "STOPPED");
+      el.wireStatusVal.style.color = snap.running ? "#DFC28D" : "var(--ivory)";
       el.wireCountVal.textContent = String(snap.packet_count || 0);
       el.wireBytesVal.textContent = `${snap.byte_count || 0} B`;
       el.wireLastVal.textContent = snap.last_packet_len
         ? `${snap.last_packet_len} B (${snap.last_packet_time || ""})`
         : "—";
+      const alertCount = Number(snap.alert_count || 0);
+      el.wireAlertsVal.textContent = String(alertCount);
+      el.wireAlertBox.classList.toggle("alert-hot", alertCount > 0);
       el.wireStartBtn.disabled = Boolean(snap.running);
       el.wireStopBtn.disabled = !snap.running;
       if (snap.error) showError(snap.error);
+    }
+
+    function renderWirePackets(packets) {
+      state.wirePackets = packets || [];
+      if (!state.wirePackets.length) {
+        el.wirePacketsBody.innerHTML = `<div class="empty-state" style="padding:28px 12px;">No matching packets yet — press Start Capture or Open .pcap.</div>`;
+        return;
+      }
+      el.wirePacketsBody.innerHTML = state.wirePackets.map((p) => {
+        const src = p.src_ip || p.src_mac || "—";
+        const dst = p.dst_ip || p.dst_mac || "—";
+        const cls = [
+          "wire-pkt-row",
+          p.alert ? "pkt-alert" : "",
+          state.selectedWireSeq === p.seq ? "selected" : "",
+        ].filter(Boolean).join(" ");
+        const alertTag = p.alert ? " [ALERT]" : "";
+        return `
+          <div class="${cls}" data-seq="${p.seq}">
+            <span>${p.seq}</span>
+            <span>${escapeHtml(p.time || "")}</span>
+            <span class="wire-proto-pill">${escapeHtml(p.protocol || "RAW")}</span>
+            <span class="wire-info-cell" title="${escapeHtml(src)}">${escapeHtml(src)}</span>
+            <span class="wire-info-cell" title="${escapeHtml(dst)}">${escapeHtml(dst)}</span>
+            <span>${p.length || 0}</span>
+            <span class="wire-info-cell" title="${escapeHtml((p.info || "") + alertTag)}">${escapeHtml((p.info || "") + alertTag)}</span>
+          </div>
+        `;
+      }).join("");
+
+      el.wirePacketsBody.querySelectorAll(".wire-pkt-row").forEach((row) => {
+        row.addEventListener("click", () => {
+          const seq = Number(row.dataset.seq);
+          const pkt = state.wirePackets.find((item) => item.seq === seq);
+          if (pkt) showWirePacketDetail(pkt);
+        });
+      });
+    }
+
+    function showWirePacketDetail(pkt) {
+      state.selectedWireSeq = pkt.seq;
+      state.selectedStreamKey = pkt.stream_key || null;
+      el.wireDetailTitle.textContent = `#${pkt.seq} · ${pkt.protocol} · ${pkt.src_ip || pkt.src_mac} -> ${pkt.dst_ip || pkt.dst_mac} (${pkt.length} B)`;
+      el.wireStreamBtn.style.display = pkt.stream_key ? "inline-block" : "none";
+      const alertHtml = pkt.alert
+        ? `<div class="wire-detail-alert">⚠ ${escapeHtml(pkt.alert_reason || "Cleartext credential detected")}</div>`
+        : "";
+      const payload = pkt.payload_text || "(No printable payload bytes in this frame)";
+      el.wireDetailBody.innerHTML = `${alertHtml}<pre class="wire-payload-pre">${escapeHtml(payload)}</pre>`;
+      el.wireDetailBox.classList.add("open");
+      renderWirePackets(state.wirePackets);
+    }
+
+    async function loadWirePackets() {
+      try {
+        const params = new URLSearchParams({
+          limit: "250",
+          protocol: el.wireProtoFilter.value || "all",
+          q: el.wireSearchInput.value.trim(),
+          alerts: el.wireAlertsOnly.checked ? "1" : "0",
+        });
+        const res = await fetch(`/api/wire/packets?${params.toString()}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        renderWirePackets(data.packets || []);
+      } catch (_) {}
     }
 
     async function refreshWireStatus() {
@@ -1707,14 +2325,100 @@
         if (!res.ok) return;
         const snap = await res.json();
         renderWireStatus(snap);
+        await loadWirePackets();
         if (snap.running && !state.wirePollTimer) {
-          state.wirePollTimer = setInterval(refreshWireStatus, 500);
+          state.wirePollTimer = setInterval(refreshWireStatus, 700);
         } else if (!snap.running && state.wirePollTimer) {
           clearInterval(state.wirePollTimer);
           state.wirePollTimer = null;
         }
       } catch (_) {}
     }
+
+    el.wireProtoFilter.addEventListener("change", loadWirePackets);
+    el.wireSearchInput.addEventListener("input", loadWirePackets);
+    el.wireAlertsOnly.addEventListener("change", loadWirePackets);
+
+    el.wireDetailClose.addEventListener("click", () => {
+      state.selectedWireSeq = null;
+      state.selectedStreamKey = null;
+      el.wireDetailBox.classList.remove("open");
+      renderWirePackets(state.wirePackets);
+    });
+
+    el.wireStreamBtn.addEventListener("click", async () => {
+      if (!state.selectedStreamKey) return;
+      try {
+        const res = await fetch(`/api/wire/stream?key=${encodeURIComponent(state.selectedStreamKey)}`);
+        const stream = await res.json();
+        if (!res.ok) throw new Error(stream.error || "Could not load TCP stream.");
+        el.wireDetailTitle.textContent = `TCP Stream · ${stream.stream_key} (${stream.packet_count} segments, ${stream.total_bytes} B)`;
+        el.wireStreamBtn.style.display = "none";
+        const alertHtml = stream.has_alert
+          ? `<div class="wire-detail-alert">⚠ ${escapeHtml((stream.alerts || []).join(" · "))}</div>`
+          : "";
+        const segsHtml = (stream.segments || []).map((s) => {
+          const cls = `stream-seg ${s.alert ? "stream-alert" : (s.direction === "client" ? "stream-client" : "stream-server")}`;
+          const arrow = s.direction === "client" ? "→" : "←";
+          return `<div class="${cls}"><strong>${arrow} ${escapeHtml(s.src)} → ${escapeHtml(s.dst)}</strong> (${escapeHtml(s.time)})\n${escapeHtml(s.text)}</div>`;
+        }).join("");
+        el.wireDetailBody.innerHTML = `${alertHtml}${segsHtml}`;
+        el.wireDetailBox.classList.add("open");
+      } catch (err) {
+        showError(err.message);
+      }
+    });
+
+    el.wireImportBtn.addEventListener("click", () => el.wirePcapInput.click());
+    el.wirePcapInput.addEventListener("change", async () => {
+      const file = el.wirePcapInput.files && el.wirePcapInput.files[0];
+      if (!file) return;
+      clearError();
+      try {
+        const buf = await file.arrayBuffer();
+        const bytes = new Uint8Array(buf);
+        let binary = "";
+        for (let i = 0; i < bytes.length; i += 8192) {
+          binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+        }
+        const res = await fetch("/api/wire/pcap/import", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ filename: file.name, data_b64: btoa(binary) }),
+        });
+        const snap = await res.json();
+        if (!res.ok) throw new Error(snap.error || "Could not open .pcap file.");
+        state.selectedWireSeq = null;
+        el.wireDetailBox.classList.remove("open");
+        renderWireStatus(snap);
+        await loadWirePackets();
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        el.wirePcapInput.value = "";
+      }
+    });
+
+    el.wireExportBtn.addEventListener("click", () => {
+      window.location.href = "/api/wire/pcap/export";
+    });
+
+    el.wireClearBtn.addEventListener("click", async () => {
+      try {
+        const res = await fetch("/api/wire/clear", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: "{}",
+        });
+        if (res.ok) {
+          state.selectedWireSeq = null;
+          state.selectedStreamKey = null;
+          el.wireDetailBox.classList.remove("open");
+          renderWireStatus(await res.json());
+          await loadWirePackets();
+        }
+      } catch (_) {}
+    });
 
     el.wireStartBtn.addEventListener("click", async () => {
       clearError();
