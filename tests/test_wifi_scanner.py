@@ -396,6 +396,7 @@ class TestZenmapBabyStep1(unittest.TestCase):
         class FakeSocket:
             def __init__(self, behavior):
                 self.behavior = behavior
+                self.port = None
 
             def __enter__(self):
                 return self
@@ -407,12 +408,21 @@ class TestZenmapBabyStep1(unittest.TestCase):
                 return None
 
             def connect_ex(self, addr):
-                kind = self.behavior[addr[1]]
+                self.port = addr[1]
+                kind = self.behavior[self.port]
                 if kind == "open":
                     return 0
                 if kind == "closed":
                     return errno.ECONNREFUSED
                 return errno.ETIMEDOUT
+
+            def sendall(self, _data):
+                return None
+
+            def recv(self, _size):
+                if self.port == 22:
+                    return b"SSH-2.0-OpenSSH_9.6\r\n"
+                return b""
 
         behavior = {22: "open", 80: "closed", 23: "filtered"}
         with mock.patch.object(socket, "socket", side_effect=lambda *a, **kw: FakeSocket(behavior)):
@@ -420,8 +430,11 @@ class TestZenmapBabyStep1(unittest.TestCase):
 
         self.assertEqual(report["ip"], "192.168.1.1")
         self.assertEqual(report["summary"], "1 OPEN / 3 CHECKED")
-        by_port = {p["port"]: p["state"] for p in report["ports"]}
-        self.assertEqual(by_port, {22: "OPEN", 23: "FILTERED", 80: "CLOSED"})
+        by_port = {p["port"]: p for p in report["ports"]}
+        self.assertEqual({k: v["state"] for k, v in by_port.items()}, {22: "OPEN", 23: "FILTERED", 80: "CLOSED"})
+        self.assertEqual(by_port[22]["banner"], "SSH-2.0-OpenSSH_9.6")
+        self.assertEqual(by_port[80]["banner"], "")
+        self.assertEqual(by_port[23]["banner"], "")
 
     def test_cli_ports_json_and_invalid_ip(self):
         fake_report = {
@@ -446,6 +459,106 @@ class TestZenmapBabyStep1(unittest.TestCase):
 
         with contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(wifi_scanner.main(["--ports", "not-an-ip"]), 2)
+
+
+class TestZenmapBabyStep2(unittest.TestCase):
+    def test_banner_helpers_clean_and_http(self):
+        self.assertEqual(
+            wifi_scanner._clean_banner_text(b"\xff\xfb\x01  Welcome\tTelnet\r\nSecond line\r\n"),
+            "Welcome Telnet",
+        )
+        self.assertEqual(wifi_scanner._clean_banner_text(b""), "")
+        self.assertEqual(
+            wifi_scanner._parse_http_banner(
+                b"HTTP/1.1 200 OK\r\nServer: nginx/1.24.0\r\nContent-Length: 0\r\n\r\n"
+            ),
+            "HTTP/1.1 200 OK \u00b7 nginx/1.24.0",
+        )
+        self.assertEqual(
+            wifi_scanner._parse_http_banner(b"HTTP/1.0 404 Not Found\r\n\r\n"),
+            "HTTP/1.0 404 Not Found",
+        )
+
+    def test_inspect_host_ports_grabs_banners_and_skips_binary_ports(self):
+        calls = {"sent": {}, "recv": []}
+
+        class FakeSocket:
+            def __init__(self):
+                self.port = None
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def settimeout(self, _t):
+                return None
+
+            def connect_ex(self, addr):
+                self.port = addr[1]
+                return 0
+
+            def sendall(self, data):
+                calls["sent"][self.port] = data
+
+            def recv(self, _size):
+                calls["recv"].append(self.port)
+                if self.port == 21:
+                    return b"220 Lab FTP Ready\r\n"
+                if self.port == 22:
+                    return b"SSH-2.0-OpenSSH_9.6\r\n"
+                if self.port == 23:
+                    raise socket.timeout("timed out")
+                if self.port == 80:
+                    return b"HTTP/1.0 200 OK\r\nServer: TinyHTTP/0.1\r\n\r\n"
+                return b""
+
+        with mock.patch.object(socket, "socket", side_effect=lambda *a, **kw: FakeSocket()):
+            report = wifi_scanner.inspect_host_ports(
+                "192.168.1.1", ports=(21, 22, 23, 80, 443, 445, 3389), timeout=0.3
+            )
+
+        by_port = {p["port"]: p for p in report["ports"]}
+        self.assertEqual(by_port[21]["banner"], "220 Lab FTP Ready")
+        self.assertEqual(by_port[22]["banner"], "SSH-2.0-OpenSSH_9.6")
+        self.assertEqual(by_port[23]["state"], "OPEN")
+        self.assertEqual(by_port[23]["banner"], "")
+        self.assertEqual(by_port[80]["banner"], "HTTP/1.0 200 OK \u00b7 TinyHTTP/0.1")
+        self.assertIn(b"HEAD / HTTP/1.0\r\nHost: 192.168.1.1\r\n", calls["sent"][80])
+        # TLS/binary ports should not be banner-probed
+        for skipped in (443, 445, 3389):
+            self.assertNotIn(skipped, calls["recv"])
+            self.assertEqual(by_port[skipped]["banner"], "")
+
+        table_text = wifi_scanner.format_port_report(report)
+        self.assertIn("BANNER", table_text)
+        self.assertIn("SSH-2.0-OpenSSH_9.6", table_text)
+        self.assertIn("HTTP/1.0 200 OK \u00b7 TinyHTTP/0.1", table_text)
+
+    def test_cli_ports_csv_includes_banner(self):
+        fake_report = {
+            "ip": "192.168.1.1",
+            "ports": [
+                {
+                    "port": 22,
+                    "service": "SSH",
+                    "state": "OPEN",
+                    "latency_ms": 1.2,
+                    "banner": "SSH-2.0-OpenSSH_9.6",
+                }
+            ],
+            "open_ports": [],
+            "summary": "1 OPEN / 1 CHECKED",
+        }
+        buf = io.StringIO()
+        with mock.patch.object(wifi_scanner, "inspect_host_ports", return_value=fake_report):
+            with contextlib.redirect_stdout(buf):
+                rc = wifi_scanner.main(["--ports", "192.168.1.1", "--csv"])
+        self.assertEqual(rc, 0)
+        csv_out = buf.getvalue()
+        self.assertIn("port,service,state,latency_ms,banner", csv_out)
+        self.assertIn("SSH-2.0-OpenSSH_9.6", csv_out)
 
 
 if __name__ == "__main__":

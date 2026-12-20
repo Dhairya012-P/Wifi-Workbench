@@ -717,21 +717,51 @@
     }
     .ports-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-      gap: 6px 12px;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 8px 12px;
       font-family: var(--mono);
       font-size: 0.76rem;
     }
     .port-chip {
       display: flex;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 5px 8px;
+      flex-direction: column;
+      gap: 4px;
+      padding: 8px 10px;
       border: 1px solid var(--sand-line);
       border-radius: 3px;
       background: var(--sand);
     }
-    .port-chip.open { border-color: var(--sage); }
+    .port-chip-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      white-space: nowrap;
+    }
+    .port-banner {
+      margin-top: 2px;
+      padding: 5px 8px;
+      border-radius: 3px;
+      background: var(--sage-deep);
+      color: var(--sand);
+      font-size: 0.74rem;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+    .port-banner-label {
+      color: var(--sage-muted);
+      font-size: 0.65rem;
+      letter-spacing: 0.06em;
+      margin-right: 6px;
+      user-select: none;
+    }
+    .port-banner-note {
+      margin-top: 2px;
+      font-size: 0.7rem;
+      color: var(--ink-muted);
+      font-style: italic;
+    }
+    .port-chip.open { border-color: var(--sage); border-width: 1.5px; }
 
     .wire-card {
       display: none;
@@ -1347,21 +1377,33 @@
         el.inspPortsBox.innerHTML = "";
         return;
       }
+      const BANNER_SKIP_PORTS = new Set([443, 445, 3389]);
       const rowsHtml = (report.ports || []).map((p) => {
         const isOpen = p.state === "OPEN";
         const chipCls = isOpen ? "port-chip open" : "port-chip";
         const stateCls = isOpen ? "status-active" : "status-missing";
+        let bannerHtml = "";
+        if (p.banner) {
+          bannerHtml = `<div class="port-banner"><span class="port-banner-label">BANNER</span>${escapeHtml(p.banner)}</div>`;
+        } else if (isOpen && BANNER_SKIP_PORTS.has(Number(p.port))) {
+          bannerHtml = `<div class="port-banner-note">Banner skipped (TLS/binary protocol)</div>`;
+        } else if (isOpen) {
+          bannerHtml = `<div class="port-banner-note">No printable banner returned</div>`;
+        }
         return `
           <div class="${chipCls}">
-            <span><strong>${p.port}/tcp</strong> ${escapeHtml(p.service)}</span>
-            <span class="${stateCls}">${escapeHtml(p.state)} · ${Number(p.latency_ms).toFixed(1)}ms</span>
+            <div class="port-chip-top">
+              <span><strong>${p.port}/tcp</strong> ${escapeHtml(p.service)}</span>
+              <span class="${stateCls}">${escapeHtml(p.state)} · ${Number(p.latency_ms).toFixed(1)}ms</span>
+            </div>
+            ${bannerHtml}
           </div>
         `;
       }).join("");
 
       el.inspPortsBox.innerHTML = `
         <div class="ports-head">
-          <span><strong>TCP PORT CHECK (8 PORTS)</strong></span>
+          <span><strong>TCP PORT &amp; BANNER CHECK (8 PORTS)</strong></span>
           <span class="arp-pill arp-clean">${escapeHtml(report.summary)}</span>
         </div>
         <div class="ports-grid">${rowsHtml}</div>

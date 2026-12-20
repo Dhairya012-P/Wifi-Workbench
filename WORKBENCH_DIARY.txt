@@ -50,8 +50,14 @@ PART 1: WHAT IS DONE (LOG — 2026-12-17)
 PART 2: UPCOMING BABY STEPS (ONLY MOVE FORWARD WHEN READY)
 --------------------------------------------------------------------------------
 
-[ ] ZENMAP BABY STEP 2 — Service Banners (`-sV` light)
-    - Read the greeting line from `OPEN` ports (`SSH-2.0-...`, `HTTP/1.0 200 OK`).
+[x] ZENMAP BABY STEP 2 — Service Banners (`-sV` light)
+    Files: `wifi_scanner.py`, `static/index.html`, `desktop_ui.py`
+    How it works:
+    - Reuses the already-open TCP socket right after `connect_ex()` succeeds (latency measured first).
+    - Passive `recv(512)` on greeting-first ports (`21` FTP, `22` SSH, `23` Telnet) with printable cleanup.
+    - Sends minimal `HEAD / HTTP/1.0` on HTTP ports (`80`, `8080`) and reads status line + `Server:` header.
+    - Skips TLS/binary ports (`443`, `445`, `3389`) so open checks stay fast.
+    - Returns `"banner"` in CLI table/`--json`/`--csv`, Web UI Host Inspector, and Desktop GUI.
 
 [ ] ZENMAP BABY STEP 3 — Exposure Rating
     - Label open ports cleanly (`CLEAN` / `REVIEW` / `FLAGGED` for cleartext Telnet/FTP).

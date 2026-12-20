@@ -35,6 +35,8 @@ MAX_HOSTS_DEFAULT = 4096
 IGNORED_MACS = {"00:00:00:00:00:00", "FF:FF:FF:FF:FF:FF"}
 DEFAULT_TCP_PORTS = (80, 443, 445, 22)
 DEFAULT_INSPECT_PORTS = (21, 22, 23, 80, 443, 445, 3389, 8080)
+GREETING_BANNER_PORTS = (21, 22, 23)
+HTTP_BANNER_PORTS = (80, 8080)
 PORT_SERVICES = {
     21: "FTP",
     22: "SSH",
@@ -661,8 +663,57 @@ def probe_host(ip, timeout=0.5, use_tcp=True):
     return False
 
 
+def _clean_banner_text(raw_bytes, max_len=96):
+    """Turn raw socket bytes into a clean, single-line printable banner."""
+    if not raw_bytes:
+        return ""
+    text = raw_bytes.decode("utf-8", errors="replace")
+    # Strip non-printable control / Telnet IAC replacement chars
+    printable = "".join(ch if (32 <= ord(ch) < 127) or ch in "\r\n\t" else " " for ch in text)
+    for line in printable.splitlines():
+        cleaned = " ".join(line.split())
+        if cleaned:
+            return cleaned[:max_len]
+    return ""
+
+
+def _parse_http_banner(raw_bytes, max_len=96):
+    """Extract the HTTP status line and optional Server header from raw bytes."""
+    if not raw_bytes:
+        return ""
+    text = raw_bytes.decode("utf-8", errors="replace")
+    lines = [" ".join(line.split()) for line in text.splitlines() if line.strip()]
+    if not lines:
+        return ""
+    status_line = lines[0]
+    server = ""
+    for line in lines[1:]:
+        if line.lower().startswith("server:"):
+            server = line.split(":", 1)[1].strip()
+            break
+    banner = f"{status_line} · {server}" if server else status_line
+    return banner[:max_len]
+
+
+def _grab_service_banner(sock, ip_str, port, timeout=0.6):
+    """Read a lightweight service banner from an already-connected TCP socket."""
+    try:
+        sock.settimeout(timeout)
+        if port in HTTP_BANNER_PORTS:
+            req = f"HEAD / HTTP/1.0\r\nHost: {ip_str}\r\nConnection: close\r\n\r\n"
+            sock.sendall(req.encode("ascii"))
+            raw = sock.recv(512)
+            return _parse_http_banner(raw)
+        if port in GREETING_BANNER_PORTS:
+            raw = sock.recv(512)
+            return _clean_banner_text(raw)
+    except OSError:
+        return ""
+    return ""
+
+
 def _probe_single_port(ip_str, port, timeout=0.6):
-    """Probe one TCP port using connect_ex and return OPEN / CLOSED / FILTERED + latency."""
+    """Probe one TCP port using connect_ex and grab a light banner when OPEN."""
     service = PORT_SERVICES.get(port, "Unknown")
     refused_codes = {errno.ECONNREFUSED, getattr(errno, "WSAECONNREFUSED", errno.ECONNREFUSED)}
     started = time.perf_counter()
@@ -671,8 +722,10 @@ def _probe_single_port(ip_str, port, timeout=0.6):
             s.settimeout(timeout)
             err = s.connect_ex((ip_str, port))
             latency_ms = round((time.perf_counter() - started) * 1000, 2)
+            banner = ""
             if err == 0:
                 state = "OPEN"
+                banner = _grab_service_banner(s, ip_str, port, timeout=timeout)
             elif err in refused_codes:
                 state = "CLOSED"
             else:
@@ -682,6 +735,7 @@ def _probe_single_port(ip_str, port, timeout=0.6):
                 "service": service,
                 "state": state,
                 "latency_ms": latency_ms,
+                "banner": banner,
             }
     except OSError:
         latency_ms = round((time.perf_counter() - started) * 1000, 2)
@@ -690,11 +744,12 @@ def _probe_single_port(ip_str, port, timeout=0.6):
             "service": service,
             "state": "FILTERED",
             "latency_ms": latency_ms,
+            "banner": "",
         }
 
 
 def inspect_host_ports(ip, ports=DEFAULT_INSPECT_PORTS, timeout=0.6, workers=8):
-    """Check common TCP ports on one host (Zenmap Baby Step 1: OPEN/CLOSED/FILTERED)."""
+    """Check common TCP ports on one host with light service banner grabbing."""
     ip_str = str(ipaddress.ip_address(str(ip).strip()))
     target_ports = sorted({int(p) for p in ports if 1 <= int(p) <= 65535})
     if not target_ports:
@@ -719,16 +774,17 @@ def inspect_host_ports(ip, ports=DEFAULT_INSPECT_PORTS, timeout=0.6, workers=8):
 
 
 def format_port_report(report):
-    """Format a single-host TCP port check as a readable CLI table."""
+    """Format a single-host TCP port & banner check as a readable CLI table."""
     lines = [
         f"Host Port Check: {report['ip']}",
-        f"{'PORT':<11}{'STATE':<11}{'LATENCY':<11}{'SERVICE'}",
-        "-" * 46,
+        f"{'PORT':<11}{'STATE':<11}{'LATENCY':<11}{'SERVICE':<11}{'BANNER'}",
+        "-" * 72,
     ]
     for row in report["ports"]:
         lat = f"{row['latency_ms']:.1f} ms"
+        banner = row.get("banner") or "—"
         lines.append(
-            f"{str(row['port']) + '/tcp':<11}{row['state']:<11}{lat:<11}{row['service']}"
+            f"{str(row['port']) + '/tcp':<11}{row['state']:<11}{lat:<11}{row['service']:<11}{banner}"
         )
     lines.append("")
     lines.append(f"[*] {report['summary']}")
@@ -1120,7 +1176,7 @@ def main(argv=None):
         elif args.as_csv:
             buf = io.StringIO()
             writer = csv.DictWriter(
-                buf, fieldnames=["port", "service", "state", "latency_ms"]
+                buf, fieldnames=["port", "service", "state", "latency_ms", "banner"], extrasaction="ignore"
             )
             writer.writeheader()
             writer.writerows(report["ports"])
