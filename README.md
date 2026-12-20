@@ -7,7 +7,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/PYTHON-3.8%2B-000000?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.8+" />
   <img src="https://img.shields.io/badge/DEPENDENCIES-ZERO-000000?style=for-the-badge" alt="Zero Dependencies" />
-  <img src="https://img.shields.io/badge/RELEASE-V0.2.0--WORKBENCH-000000?style=for-the-badge&logo=wireshark&logoColor=white" alt="v0.2.0-workbench" />
+  <img src="https://img.shields.io/badge/RELEASE-V0.3.0--WORKBENCH-000000?style=for-the-badge&logo=wireshark&logoColor=white" alt="v0.3.0-workbench" />
   <img src="https://img.shields.io/badge/TESTS-48%20PASSING-000000?style=for-the-badge" alt="48 Tests Passing" />
   <img src="https://img.shields.io/badge/LICENSE-MIT-000000?style=for-the-badge" alt="MIT License" />
   <a href="https://github.com/Dhairya012-P/Wifi-Workbench/actions/workflows/ci.yml">

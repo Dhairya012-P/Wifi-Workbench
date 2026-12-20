@@ -1,7 +1,7 @@
 ================================================================================
 WIFI WORKBENCH — BABY-STEP MASTERY DIARY
 Owner: Dhairya Poojara (KAI / @Dhairya012-P)
-Repo:  https://github.com/Dhairya012-P/Wifi-Workbench (Tag: v0.2.0-workbench)
+Repo:  https://github.com/Dhairya012-P/Wifi-Workbench (Tag: v0.3.0-workbench)
 Folder: C:\Users\Asus\Desktop\CyberSec Projects\wifi workbench\
 Origin: Exact clone of `wifi scanner\draft3` (keeps `draft3` untouched for Draft 4/5)
 Rule 1: Distinct Celestial UI (#212842 Navy / #F0E7D5 Ivory / #DFC28D Gold / #B83A2D Crimson)
@@ -81,10 +81,9 @@ PART 2: COMPLETED & RELEASED MILESTONES (2026-12-20)
     Files: `wire_tap.py`, `web_ui.py`, `static/index.html`, `desktop_ui.py`
     - Pure-`struct` standard libpcap reader (LE/BE + nsec magic, bounds-checked) & writer (LE 2.4).
     - `Open .pcap`, `Export .pcap`, and `Clear` controls in Web Dashboard & Tkinter GUI.
-[x] v0.2.0-workbench RELEASE, UI REDESIGN & CI FIX (2026-12-20)
-    - Distinct glass topbar + Celestial Astrolabe Topology + floating pill table + hidden Host Inspector.
-    - Fresh synthetic RFC 5737 (192.0.2.0/24) screenshots in `assets/` (web-dashboard, web-inspector, wire-tap).
-    - Fixed shadowed duplicate tests in `tests/test_ui.py`, mocked `wire_tap` in `test_tk_smoke`,
-      added `timeout-minutes: 8` to `ci.yml`, added `wire_counter.stop()` shutdown hooks & `Content-Length` cap.
-    - Verified 44/44 unit tests passing.
+[x] v0.3.0-workbench RELEASE, AUDIT LOGS, HARDENING & OPSEC SCRUB (2026-12-20)
+    - Added rotating JSONL audit logger (`audit_log.py` -> `logs/workbench.jsonl`, gitignored) + `LOGS` tab.
+    - Added CSRF/Origin guard (`403`), CSP & security headers, `.pcap` filename sanitization & `_DNS_TIMEOUT_LOCK`.
+    - Scrubbed pre-existing test MACs/IPs to synthetic RFC 5737 (`192.0.2.x`) data.
+    - Verified 48/48 unit tests passing & CI green on Ubuntu/Windows/macOS.
 ================================================================================
